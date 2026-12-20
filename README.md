@@ -1,1 +1,64 @@
 # workplace-intelligence
+
+Claude skill giúp review một công ty IT tại Việt Nam trước khi ứng tuyển, phỏng vấn hoặc nhận offer. Kết quả là một báo cáo có dẫn nguồn, nêu rõ điều gì đã kiểm chứng, điều gì chỉ là lời đồn, các dấu hiệu cảnh báo và những câu nên hỏi lại nhà tuyển dụng.
+
+Skill không chấm điểm công ty. Nó đưa bằng chứng kèm mức tin cậy để người dùng tự quyết.
+
+## Phạm vi (v1)
+
+- Công ty công nghệ/IT đang hoạt động tại Việt Nam (trong nước, FDI, chi nhánh nước ngoài).
+- Ba thời điểm dùng: trước khi nộp đơn, trước phỏng vấn, khi cầm offer.
+- Chưa hỗ trợ: ngành khác, công ty quốc tế tuyển remote.
+
+## Đầu vào
+
+| Đầu vào | Bắt buộc |
+|---|---|
+| Tên công ty (kèm website nếu có) | Có |
+| Mã số thuế hoặc tên pháp nhân đầy đủ | Có |
+| Link hoặc nội dung JD | Có |
+| Offer letter / điều khoản hợp đồng | Không |
+| Vị trí, cấp bậc, địa điểm | Không |
+| Ưu tiên cá nhân (học hỏi, WLB, lương, remote) | Không |
+| Chế độ nhanh hoặc kỹ | Không |
+
+Nguồn cần đăng nhập (LinkedIn, Glassdoor, nhóm Facebook) thì bạn tự xem rồi dán nội dung vào; skill không tự đăng nhập.
+
+## Cấu trúc
+
+```
+workplace-intelligence/
+├── README.md
+├── company-review/
+│   ├── SKILL.md                  # 6-step workflow, confidence rules, boundaries
+│   ├── references/
+│   │   ├── criteria.md           # 7 criteria groups, questions, signals, search queries
+│   │   ├── red-flags.md          # warning signs shown at the top of the report
+│   │   ├── sources-vn.md         # Vietnamese sources, how to look up, limits
+│   │   ├── sources-global.md     # international sources (FDI / multinational)
+│   │   ├── confidence-rubric.md  # source tiers, recency, conflicting sources
+│   │   └── offer-checklist-vn.md # offer clauses worth asking about
+│   └── assets/
+│       └── report-template.md
+└── evals/
+    └── cases.md                  # sample cases and expected results
+```
+
+## Cài đặt
+
+- **Claude Code:** chép thư mục `company-review/` vào `~/.claude/skills/` (dùng cho mọi project) hoặc `.claude/skills/` trong một project.
+- **Claude.ai:** nén thư mục `company-review/` thành file zip rồi tải lên ở phần quản lý skill.
+
+## Cách dùng
+
+Hỏi Claude kiểu:
+
+- "Review công ty X giúp mình, MST 0123456789, JD ở link này"
+- "Mình có offer của X, có nên nhận không?" (kèm offer và JD)
+- "Should I join X?"
+
+## Giới hạn
+
+- Chỉ dùng dữ liệu công khai; không vượt mã xác nhận, không đăng nhập thay người dùng.
+- Không nêu tên nhân viên cụ thể (trừ lãnh đạo với vai trò công khai), không đoán danh tính người viết review.
+- Không tư vấn pháp lý; phần đối chiếu offer chỉ chỉ ra điều khoản nên hỏi lại.
