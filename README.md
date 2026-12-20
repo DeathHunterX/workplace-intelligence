@@ -1,34 +1,41 @@
 # workplace-intelligence
 
-Claude skill giúp review một công ty IT tại Việt Nam trước khi ứng tuyển, phỏng vấn hoặc nhận offer. Kết quả là một báo cáo có dẫn nguồn, nêu rõ điều gì đã kiểm chứng, điều gì chỉ là lời đồn, các dấu hiệu cảnh báo và những câu nên hỏi lại nhà tuyển dụng.
+**English** | [Tiếng Việt](README.vi.md)
 
-Skill không chấm điểm công ty. Nó đưa bằng chứng kèm mức tin cậy để người dùng tự quyết.
+A Claude skill that reviews an IT company in Vietnam before you apply, interview or accept an offer. It produces a sourced report that separates what has been verified from what is only rumour, lists warning signs, and suggests questions to ask the recruiter.
 
-## Phạm vi (v1)
+The skill does not score companies. It gives evidence with a confidence level so you can decide for yourself.
 
-- Công ty công nghệ/IT đang hoạt động tại Việt Nam (trong nước, FDI, chi nhánh nước ngoài).
-- Ba thời điểm dùng: trước khi nộp đơn, trước phỏng vấn, khi cầm offer.
-- Chưa hỗ trợ: ngành khác, công ty quốc tế tuyển remote.
+## Scope (v1)
 
-## Đầu vào
+- Technology/IT companies operating in Vietnam (domestic, FDI, branches of foreign companies).
+- Three moments of use: before applying, before an interview, and when holding an offer.
+- Not supported yet: other industries, international companies hiring remotely.
 
-| Đầu vào | Bắt buộc |
+## Inputs
+
+| Input | Required |
 |---|---|
-| Tên công ty (kèm website nếu có) | Có |
-| Mã số thuế hoặc tên pháp nhân đầy đủ | Có |
-| Link hoặc nội dung JD | Có |
-| Offer letter / điều khoản hợp đồng | Không |
-| Vị trí, cấp bậc, địa điểm | Không |
-| Ưu tiên cá nhân (học hỏi, WLB, lương, remote) | Không |
-| Chế độ nhanh hoặc kỹ | Không |
+| Company name (with website if available) | Yes |
+| Tax code (MST) or full legal entity name | Yes |
+| Job description (link or text) | Yes |
+| Offer letter / contract terms | No |
+| Position, level, location | No |
+| Personal priorities (learning, WLB, salary, remote) | No |
+| Mode: quick or thorough | No |
 
-Nguồn cần đăng nhập (LinkedIn, Glassdoor, nhóm Facebook) thì bạn tự xem rồi dán nội dung vào; skill không tự đăng nhập.
+For sources that require sign-in (LinkedIn, Glassdoor, Facebook groups), view them yourself and paste the content in; the skill never signs in.
 
-## Cấu trúc
+## Structure
 
 ```
 workplace-intelligence/
-├── README.md
+├── README.md                     # English (source)
+├── README.vi.md                  # Vietnamese translation
+├── CODE_OF_CONDUCT.md
+├── CONTRIBUTING.md
+├── LICENSE
+├── SECURITY.md
 ├── company-review/
 │   ├── SKILL.md                  # 6-step workflow, confidence rules, boundaries
 │   ├── references/
@@ -44,21 +51,29 @@ workplace-intelligence/
     └── cases.md                  # sample cases and expected results
 ```
 
-## Cài đặt
+## Installation
 
-- **Claude Code:** chép thư mục `company-review/` vào `~/.claude/skills/` (dùng cho mọi project) hoặc `.claude/skills/` trong một project.
-- **Claude.ai:** nén thư mục `company-review/` thành file zip rồi tải lên ở phần quản lý skill.
+- **Claude Code:** copy the `company-review/` folder into `~/.claude/skills/` (for all projects) or into `.claude/skills/` inside a project.
+- **Claude.ai:** zip the `company-review/` folder and upload it where you manage skills.
 
-## Cách dùng
+## Usage
 
-Hỏi Claude kiểu:
+Ask Claude things like:
 
 - "Review công ty X giúp mình, MST 0123456789, JD ở link này"
-- "Mình có offer của X, có nên nhận không?" (kèm offer và JD)
+- "Mình có offer của X, có nên nhận không?" (with the offer and JD attached)
 - "Should I join X?"
 
-## Giới hạn
+## Limitations
 
-- Chỉ dùng dữ liệu công khai; không vượt mã xác nhận, không đăng nhập thay người dùng.
-- Không nêu tên nhân viên cụ thể (trừ lãnh đạo với vai trò công khai), không đoán danh tính người viết review.
-- Không tư vấn pháp lý; phần đối chiếu offer chỉ chỉ ra điều khoản nên hỏi lại.
+- Uses public data only; never bypasses CAPTCHAs or signs in on the user's behalf.
+- Does not name individual employees (except leaders in their public role) and does not guess who wrote an anonymous review.
+- Not legal advice; the offer review only points out clauses worth asking about.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md). To report a security issue, follow [SECURITY.md](SECURITY.md).
+
+## License
+
+[MIT](LICENSE)
