@@ -1,12 +1,12 @@
-# Review: <Company name> — <date created>
+# Review: <Company name> — <YYYY-MM-DD>
 
 ## Summary
-- Conclusion: <2–3 sentences, tied to the user's priorities>
-- Overall confidence: High | Medium | Low (<reason: number of sources, recency>)
-- Fit with priorities: <WLB / learning / salary ...>: good | neutral | concerning
+- Conclusion: <2–3 sentences, tied to the user's priorities; mention every critical warning sign>
+- Overall confidence: High | Medium | Low (<reason: groups High / Low, recency>)
+- Fit with priorities: <WLB / learning / salary ...>: good | mixed | concerning | not enough data
 
 ## Warning signs
-- <signal> — <source, date> — <verified | unverified>
+- [Critical | Warning] <signal> — <scope> — [n] <source, date> — <verified | unverified>
 
 ## Legal entity profile
 | Tax code | Legal entity name | Status | Year founded | Source |
@@ -15,9 +15,8 @@
 
 ## Assessment by group (repeat for the 7 groups)
 ### <Group name> — Confidence: <level>
-- Strengths: ...
-- Points to watch: ...
-- Sources: [1], [3]
+- <claim> — <claim type> — <scope> — [n], [m]
+- Not found: <what was looked for, where>
 
 ## JD comparison
 - <point in the JD> — <what real reviews say, source> — matches | differs | not enough data
@@ -28,7 +27,7 @@
 - <clause> — <why it is worth asking about> — <suggested question>
 
 ## Conflicting sources
-- <Source A says X, source B says Y> — how the skill weighed them
+- <Source A says X, source B says Y> — <scope and dates of each> — how the skill weighed them and which factors decided it
 
 ## Questions to ask the recruiter
 1. ...
@@ -37,7 +36,7 @@
 - <group/source that could not be accessed, and why>
 
 ## Sources
-[1] <title> — <URL> — accessed <date>
+[n] <title> — <publisher> — <URL> — tier <A | B1 | B2 | C | D | H> — published <YYYY-MM-DD | date unknown> — accessed <YYYY-MM-DD> — <provided by the user, if so> — <duplicate of [m], if so>
 
 <!--
 Quick mode: keep only Summary, Warning signs, Legal entity profile, JD comparison and Questions to ask the recruiter.

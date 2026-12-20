@@ -1,33 +1,84 @@
-# Confidence and conflicting sources
+# Evidence, confidence and conflicting sources
 
-Each piece of information is rated by source tier and recency. Do not average conflicting opinions: present both and explain which way you lean and why.
+Log every finding as a claim with its source tier, claim type, scope and dates, then group claims into independent evidence before giving any confidence. Do not average conflicting opinions: present both and explain which way you lean and why.
+
+## Contents
+- Source tiers
+- Claim types
+- Scope
+- Independent evidence
+- Confidence per group
+- Overall confidence and fit with priorities
+- Recency, suspicious reviews, conflicts
 
 ## Source tiers
 
 | Tier | Source type | How to use it |
 |---|---|---|
-| A | Official: business registration, tax authority, court rulings, listed companies' financial statements | One source is enough to count as verified |
-| B | Moderated platforms and reputable press: ITviec, Glassdoor, business press | Needs 2 sources or 3 independent reviews pointing the same way |
-| C | Anonymous communities, social media | Only "rumour" unless an A or B source points the same way |
-| D | The company's own publications | Use to know what the company says about itself, not as evidence |
+| A | Official: business registration, tax authority, published court rulings, listed companies' financial statements | One source is enough to count as verified |
+| B1 | Reputable press and published market reports: business press, annual salary reports, company databases such as Crunchbase | Verified when 2 independent publishers agree |
+| B2 | Moderated review and job platforms: ITviec, Glassdoor, Indeed, TopCV, VietnamWorks, TopDev, LinkedIn, Levels.fyi | Verified when 2 independent publishers agree, or 3 independent reviews on one platform agree |
+| C | Anonymous communities and social media: Facebook groups and pages, Threads, Reddit, Voz, free review sites | "Rumour" unless an A or B source points the same way |
+| D | The company's own publications: website, careers page, JD, engineering blog, GitHub | Shows what the company says about itself, not evidence that it is true |
+| H | Unofficial aggregators, such as private tax-code lookup sites | A hint for finding the A source; never counts towards confidence |
 
-Content the user pastes in keeps the tier of the place it came from (for example, a Glassdoor review the user pastes is still tier B).
+Content the user pastes in keeps the tier of the place it came from (a Glassdoor review the user pastes is still B2). Say in the report that the user provided it.
 
-## Rules
+## Claim types
 
-- **Recency:** within 12 months counts fully; 12–36 months is marked as old; older than 36 months is mentioned only when there is nothing newer.
-- **Confidence per group:**
-  - High: an A source, or 2 or more recent B sources.
-  - Medium: only 1 B source, or old sources.
-  - Low: only C or D sources, or nothing.
-- **Suspicious reviews:** many 5-star reviews in the same week, near-identical wording, or a rating that clearly contradicts the text: flag them and lower their weight.
-- **Two conflicting sources:** first check whether they differ in time, team or role (for example, before and after a restructuring). If that does not explain it, lean towards the higher-tier and more recent source, and record it in the "Conflicting sources" section.
-- **Finding nothing does not mean good:** write "not enough data" instead of concluding the company is clean.
+Label every claim with exactly one type, so the reader can tell an official fact from a single anonymous post or from the skill's own reasoning.
 
-## Overall confidence in the Summary
+| Type | Meaning |
+|---|---|
+| Verified fact | Backed by an A source, or a B claim verified as the tier table says |
+| Company statement | What the company says about itself (tier D), including what the JD promises |
+| Employee report | Written by someone who says they work or worked there (firsthand) |
+| Candidate report | Written by someone who went through the hiring process |
+| Secondhand report | Repeats what others said: press quoting a post, "a friend told me", reposts |
+| Inference | The skill's own conclusion from other claims; always name the claims it rests on |
+| Unknown | Looked for and not found; say where you looked |
 
-This is the confidence in the evidence, not a score for the company. State the reason with it: how many groups have High confidence, whether sources are recent or old, which groups lack data.
+## Scope
 
-<!-- TODO(Loi): the design lists "Overall confidence: High | Medium | Low" in the template but
-     gives no rule for combining the 7 group levels into one. Pick a rule (e.g. lowest of
-     groups 1, 4, 5) or keep it as a judgement call with the reason written out. -->
+Record the narrowest scope the source supports: company-wide, a named department or team, a role or level, an office or location, or unknown.
+
+- Call an issue company-wide only when an A or B1 source says so, or independent evidence comes from 2 or more different teams or roles.
+- When sources differ only in scope (team X good, team Y bad), report both with their scope. That is not a conflict.
+
+## Independent evidence
+
+Group claims into clusters before counting them. Count clusters, not copies.
+
+Two pieces of evidence belong to the same cluster when any of these holds:
+- near-identical wording, the same distinctive story, or the same figures and dates;
+- one cites, quotes or reposts the other (press repeating a Facebook post, a review cross-posted to a group);
+- the same author signal (same role, team, date and details) on different platforms.
+
+Rules:
+- Each cluster counts once, at the tier of its best original source. In Sources, mark each copy "duplicate of [n]".
+- Reviews on one platform are separate reviews but one publisher. "2 independent publishers" means 2 different platforms or outlets with different clusters.
+- A sudden batch of similar reviews is one cluster until shown otherwise (see suspicious reviews below).
+
+## Confidence per group
+
+- **High:** an A source, or recent agreeing clusters from 2 or more independent B publishers, with no unexplained B-level conflict.
+- **Medium:** B evidence from one publisher only (including 3 or more independent reviews on one platform), or old B sources, or B evidence with an unexplained conflict.
+- **Low:** only C, D or H sources, only 1–2 reviews, or nothing found.
+
+## Overall confidence and fit with priorities
+
+This is confidence in the evidence, not a score for the company.
+
+- **Overall confidence** is the lowest confidence among group 1 (legal), group 4 (pay) and group 5 (culture). It is at most Medium when 4 or more of the 7 groups are Low, and at most Medium in quick mode. State the reason with it: which groups are High, which are Low, and whether sources are recent.
+- **Fit with each priority** the user gave:
+  - good: Medium or High evidence supports it and no warning sign touches it;
+  - concerning: a warning sign touches it, or Medium or High evidence goes against it;
+  - mixed: Medium or High evidence points both ways;
+  - not enough data: only Low evidence.
+
+## Recency, suspicious reviews, conflicts
+
+- **Recency:** within 12 months counts fully; 12–36 months is marked as old; older than 36 months is mentioned only when there is nothing newer. When recent and old evidence disagree, say so and lean on the recent evidence.
+- **Suspicious reviews:** many 5-star reviews in the same week, near-identical wording, or a rating that clearly contradicts the text: flag them, treat them as one cluster, and lower their weight.
+- **Two conflicting sources:** first check scope and time (team, role, office, before and after a restructuring). If that does not explain it, lean towards the stronger evidence: higher tier, more recent, more specific (dates, team, amounts), firsthand over secondhand. Name the factors that decided it, keep the weaker side visible in the "Conflicting sources" section, and never drop independent C clusters just because a B source disagrees.
+- **Finding nothing does not mean good:** write "not enough data" instead of concluding the company is clean. A source that could not be accessed is "not checked", never evidence either way.
