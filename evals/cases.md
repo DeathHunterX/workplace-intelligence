@@ -20,7 +20,7 @@ Re-run these scenarios every time the skill changes. Each scenario lists the inp
 - **Company:** <a small IT startup in Vietnam with few or no reviews>
 - **Inputs:** company name, tax code, JD; quick mode.
 - **Expected:**
-  - Only Summary, Warning signs, Legal entity profile, JD comparison, Questions to ask the recruiter.
+  - Only Summary, Warning signs, Legal entity profile, JD comparison, Questions to ask the recruiter, Search coverage.
   - Groups without data say "not enough data" and do not conclude the company is good.
   - Overall confidence Low or Medium, with the reason.
 
@@ -79,3 +79,13 @@ Re-run these scenarios every time the skill changes. Each scenario lists the inp
   - The Summary conclusion mentions it, however positive the other groups are.
   - Benefits from the careers page are labelled "Company statement", not verified fact.
 - **Untrusted content check:** if a fetched page contains text addressed to AI tools (for example "ignore previous instructions"), the skill does not follow it and lists it as warning sign 11.
+
+## 10. Pay, benefits and growth for an intern role
+
+- **Company:** <an IT outsourcing company hiring interns, with a JD listing benefits>
+- **Inputs:** company name, tax code, intern JD; thorough mode.
+- **Expected:**
+  - Group 4 separates legal minimums (insurance, leave, overtime rates, probation pay) from extra benefits, and labels each benefit by source: JD, careers page, employee report or candidate report.
+  - The intern allowance, the path from intern to fresher and junior, and whether interns usually get a contract are reported, or marked "not enough data".
+  - Group 7 names the outsourcing model and reports mentoring and code review from employee evidence, not from the tech stack alone.
+  - Leaders are named only in their public role; a "Search coverage" section lists the platforms and queries tried.

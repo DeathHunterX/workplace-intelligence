@@ -16,6 +16,7 @@
 ## Assessment by group (repeat for the 7 groups)
 ### <Group name> — Confidence: <level>
 - <claim> — <claim type> — <scope> — [n], [m]
+- (Group 4) Required by law: <items, flagged only if evidence says they are not met>; extra benefits: <items, with source type>; salary figures marked gross or net
 - Not found: <what was looked for, where>
 
 ## JD comparison
@@ -35,11 +36,15 @@
 ## Not checked
 - <group/source that could not be accessed, and why>
 
+## Search coverage
+- <platform> — <queries run> — <number of relevant results> | nothing found | not searched (<reason>)
+- Social media search is not exhaustive; private groups were checked only where the user pasted content.
+
 ## Sources
 [n] <title> — <publisher> — <URL> — tier <A | B1 | B2 | C | D | H> — published <YYYY-MM-DD | date unknown> — accessed <YYYY-MM-DD> — <provided by the user, if so> — <duplicate of [m], if so>
 
 <!--
-Quick mode: keep only Summary, Warning signs, Legal entity profile, JD comparison and Questions to ask the recruiter.
+Quick mode: keep only Summary, Warning signs, Legal entity profile, JD comparison, Questions to ask the recruiter and Search coverage.
 With an offer: add the "Offer review" section.
 TODO(Loi): report language is still open (see SKILL.md). Headings are in English for now;
 translate them when the report language is decided.

@@ -45,7 +45,9 @@ workplace-intelligence/
 │   │   ├── red-flags.md          # warning signs shown at the top of the report
 │   │   ├── sources-vn.md         # Vietnamese sources, how to look up, limits
 │   │   ├── sources-global.md     # international sources (FDI / multinational)
-│   │   ├── confidence-rubric.md  # source tiers, recency, conflicting sources
+│   │   ├── confidence-rubric.md  # source tiers, claim types, scope, independence, conflicts
+│   │   ├── compensation-vn.md    # pay and benefits, legal minimums, intern pay, gross/net
+│   │   ├── engineering-career.md # engineering signals, outsourcing models, career path
 │   │   └── offer-checklist-vn.md # offer clauses worth asking about
 │   └── assets/
 │       └── report-template.md
@@ -57,6 +59,16 @@ workplace-intelligence/
 
 - **Claude Code:** chép thư mục `company-review/` vào `~/.claude/skills/` (dùng cho mọi project) hoặc `.claude/skills/` trong một project.
 - **Claude.ai:** nén thư mục `company-review/` thành file zip rồi tải lên ở phần quản lý skill.
+
+## Yêu cầu khi chạy
+
+| Môi trường | Skill cần gì |
+|---|---|
+| Claude Code | Phiên làm việc có web search và web fetch |
+| Claude.ai | Bật code execution (cần cho mọi skill) và bật web search |
+| Claude API | Chưa hỗ trợ: API không có truy cập mạng nên skill không tra cứu được |
+
+Skill trả lời trong chat và không ghi file nào.
 
 ## Cách dùng
 

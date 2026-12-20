@@ -1,6 +1,7 @@
 ---
 name: company-review
 description: Review a company before applying, interviewing or accepting an offer. Use when the user asks things like "công ty X có ổn không", "review công ty X", "có nên nhận offer của X", "should I join X", or sends a JD/offer together with a company name. Returns a sourced report with warning signs and questions to ask the recruiter.
+compatibility: Needs web search and web fetch. In Claude.ai, code execution must be on to use skills, and web search must be on. The Claude API has no network access, so research cannot run there.
 ---
 
 # Company review before applying
@@ -54,7 +55,11 @@ Look up the tax code the user gave to get the legal entity name, operating statu
 
 ### 3. Collect evidence for the 7 criteria groups
 
-Read `references/criteria.md` for the key question, signals to look for, and Vietnamese and English search queries for each group. Read `references/sources-vn.md` and, for FDI or multinational companies, `references/sources-global.md` to know which source serves which group.
+Read `references/criteria.md` for the key question, signals to look for, and Vietnamese and English search queries for each group. Read `references/sources-vn.md` and, for FDI or multinational companies, `references/sources-global.md` to know which source serves which group. For group 4 read `references/compensation-vn.md`, and for group 7 read `references/engineering-career.md`.
+
+If web search or web fetch is not available, tell the user and stop; do not write a report from memory.
+
+Log every search query and platform you tried, with what it returned, for the "Search coverage" section. Social media search is never complete: say which platforms were searched and which were not.
 
 For each finding, record the claim, URL, publisher, publication date, access date, source tier, claim type and scope (definitions in `references/confidence-rubric.md`). If there is no publication date, write "date unknown" instead of guessing.
 
@@ -69,7 +74,7 @@ Finding nothing does not mean the company is fine. Write "not enough data" inste
 ### 5. Compare the JD and the offer
 
 - Every time, compare the JD with real reviews: is the JD vague, does it match what employees describe, is the role reposted again and again.
-- When there is an offer: compare the salary with the market for the right position and level; go through `references/offer-checklist-vn.md` and list each clause worth asking about.
+- When there is an offer: compare the salary with the market for the right position and level, on the same gross or net basis; go through `references/offer-checklist-vn.md` and list each clause worth asking about. Never present legal minimums from `references/compensation-vn.md` as extra benefits.
 
 The JD comparison always goes in its own "JD comparison" section of the report, in both modes.
 
@@ -77,7 +82,7 @@ The JD comparison always goes in its own "JD comparison" section of the report, 
 
 Follow `assets/report-template.md`. The report opens with the conclusion and warning signs, so the user can decide within the first 30 seconds whether to read on. Every statement comes with its source, claim type, scope and confidence level, and inferences are labelled as such. End with the list of questions to ask the recruiter, prioritising those tied to points that are still vague or conflicting.
 
-- Quick mode: keep only Summary, Warning signs, Legal entity profile, JD comparison, Questions to ask the recruiter.
+- Quick mode: keep only Summary, Warning signs, Legal entity profile, JD comparison, Questions to ask the recruiter, Search coverage.
 - With an offer: add the "Offer review" section.
 
 <!-- TODO(Loi): open questions from the design, not decided yet:
@@ -104,6 +109,8 @@ The skill assesses companies, not people. The reason: users may share the report
 | `references/red-flags.md` | Steps 4 and 6: warning signs that must appear at the top of the report |
 | `references/sources-vn.md` | Steps 2 and 3: Vietnamese sources, how to look things up, limits |
 | `references/sources-global.md` | Step 3, when the company is FDI or multinational |
+| `references/compensation-vn.md` | Steps 3 and 5: pay and benefit items, where claims come from, legal minimums, intern and probation pay, gross or net |
+| `references/engineering-career.md` | Step 3, group 7: engineering signals, outsourcing models, career path, AI tools |
 | `references/confidence-rubric.md` | Steps 3 and 4: source tiers, claim types, scope, independent evidence, confidence, conflicts |
 | `references/offer-checklist-vn.md` | Step 5, when the user sends an offer |
 | `assets/report-template.md` | Step 6: report template |

@@ -17,16 +17,19 @@ Never put the user's name, salary or offer details into a search query.
   - `"<legal entity name>" bản án tranh chấp lao động`
   - `"<legal entity name>" thay đổi đăng ký kinh doanh`
 
-## 2. Business and finances
+## 2. Business, finances and leadership
 
-- **Key question:** Can the company afford to pay salaries and keep growing over the next 1–2 years?
-- **Signals:** financial statements (if listed), funding rounds, major clients, news of losses or cutbacks.
-- **Sources:** financial statements on HOSE/HNX, Crunchbase, business press.
+- **Key question:** Can the company afford to pay salaries and keep growing over the next 1–2 years, and who runs it?
+- **Signals:** financial statements (if listed), funding rounds, major clients, news of losses or cutbacks; who the legal representative, founders, CEO and CTO or head of engineering are, how long they have been in post, frequent leadership changes, their public track record (earlier companies, public statements, press).
+- **Leadership boundary:** research leaders only in their public role, from official records, press, company pages and their own public professional profiles. Do not look into their private lives, family or personal social media.
+- **Sources:** financial statements on HOSE/HNX, business registration (legal representative), Crunchbase, business press, the company's About and leadership pages.
 - **Search queries:**
   - `"<name>" doanh thu lợi nhuận`
   - `"<name>" gọi vốn` / `"<name>" funding round`
   - `"<name>" thua lỗ` / `"<name>" cắt giảm`
   - `"<name>" Vietnam layoffs`
+  - `"<name>" CEO` / `"<name>" CTO` / `"<name>" nhà sáng lập`
+  - `"<name>" bổ nhiệm` / `"<name>" từ nhiệm` (leadership changes)
 
 ## 3. Staff stability
 
@@ -40,25 +43,31 @@ Never put the user's name, salary or offer details into a search query.
 
 ## 4. Pay and benefits
 
-- **Key question:** How does pay compare with the market, and is it paid on time?
-- **Signals:** salary range by role, 13th-month salary, social insurance (BHXH) paid on the real salary, overtime pay, late salary.
+- **Key question:** How does pay compare with the market, is it paid on time, and which benefits are real extras rather than legal minimums?
+- **Signals:** salary range by role and level (gross or net), 13th-month salary, allowances, leave, salary reviews, training budget, intern and probation pay, social insurance (BHXH) paid on the real salary, overtime pay, late salary. The compensation file lists every item, where each claim comes from, and which items are required by law.
 - **Sources:** ITviec and Glassdoor reviews; annual salary reports (ITviec, TopDev); Levels.fyi; court ruling portal (unpaid wages, social insurance).
 - **Search queries:**
   - `"<name>" lương "<position>"`
   - `"<name>" chậm lương` / `"<name>" nợ lương`
   - `"<name>" nợ BHXH` / `"<name>" đóng bảo hiểm`
   - `"<name>" salary Vietnam`
+  - `"<name>" phụ cấp thực tập` / `"<name>" lương thử việc`
+  - `"<name>" tháng 13` / `"<name>" tăng lương`
 
 ## 5. Culture and environment
 
 - **Key question:** What is day-to-day work like there?
 - **Signals:** overtime, work-life balance, management style, learning opportunities, how reviews trend over time (getting better or worse).
-- **Sources:** ITviec and Glassdoor reviews; free anonymous review sites, Facebook groups, Voz (tier C).
+- **Sources:** ITviec and Glassdoor reviews; free anonymous review sites, Facebook groups and public pages, Threads, Reddit, Voz (tier C).
 - **Search queries:**
   - `"<name>" review`
   - `"<name>" OT` / `"<name>" môi trường làm việc`
   - `"<name>" reviews employees`
   - `site:voz.vn "<name>"`
+  - `site:reddit.com "<name>" Vietnam`
+  - `site:threads.net "<name>"` / `site:facebook.com "<name>" review`
+
+Social search is never exhaustive: public search only reaches some posts, and private groups need the user to paste content. Log every query and platform you tried in the report's "Search coverage" section, with what each returned, and never describe social coverage as complete.
 
 ## 6. Hiring process
 
@@ -70,13 +79,15 @@ Never put the user's name, salary or offer details into a search query.
   - `"<name>" interview process`
   - `"<name>" bài test` / `"<name>" take-home`
 
-## 7. Engineering (IT only)
+## 7. Engineering and career growth (IT only)
 
 - **Key question:** Will the work help the user grow professionally?
-- **Signals:** outsourcing or product, tech stack, engineering blog, open source, processes (code review, CI/CD).
+- **Signals:** outsourcing model or product, mentoring, code review, testing and CI/CD, ownership, architecture exposure, technical debt, team shape, career path from intern to junior, AI-tool policy. The engineering and career file has the good and warning signs for each, and the questions to ask.
 - **Sources:** the company's website, careers page, engineering blog, GitHub (tier D: only to learn the stack and processes, not to judge culture); employee reviews for how processes work in practice.
 - **Search queries:**
   - `"<name>" engineering blog`
   - `"<name>" github`
   - `"<name>" tech stack`
   - `"<name>" outsource hay product`
+  - `"<name>" mentor` / `"<name>" code review`
+  - `"<name>" fresher` / `"<name>" thực tập sinh lên chính thức`
