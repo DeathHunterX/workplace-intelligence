@@ -1,45 +1,47 @@
-# Review: <Tên công ty> — <ngày tạo>
+# Review: <Company name> — <date created>
 
-## Tóm tắt
-- Kết luận: <2–3 câu, gắn với ưu tiên của người dùng>
-- Độ tin cậy tổng: Cao | Trung bình | Thấp (<lý do: số nguồn, độ mới>)
-- Phù hợp ưu tiên: <WLB / học hỏi / lương ...>: tốt | trung tính | đáng lo
+## Summary
+- Conclusion: <2–3 sentences, tied to the user's priorities>
+- Overall confidence: High | Medium | Low (<reason: number of sources, recency>)
+- Fit with priorities: <WLB / learning / salary ...>: good | neutral | concerning
 
-## Dấu hiệu cảnh báo
-- <tín hiệu> — <nguồn, ngày> — <đã kiểm chứng | chưa kiểm chứng>
+## Warning signs
+- <signal> — <source, date> — <verified | unverified>
 
-## Hồ sơ pháp nhân
-| Mã số thuế | Tên pháp nhân | Tình trạng | Năm thành lập | Nguồn |
+## Legal entity profile
+| Tax code | Legal entity name | Status | Year founded | Source |
 |---|---|---|---|---|
 | | | | | |
 
-## Đánh giá theo nhóm (lặp cho 7 nhóm)
-### <Tên nhóm> — Độ tin cậy: <mức>
-- Điểm tốt: ...
-- Điểm cần lưu ý: ...
-- Nguồn: [1], [3]
+## Assessment by group (repeat for the 7 groups)
+### <Group name> — Confidence: <level>
+- Strengths: ...
+- Points to watch: ...
+- Sources: [1], [3]
 
-## Đối chiếu JD
-- <điểm trong JD> — <review thực tế nói gì, nguồn> — khớp | lệch | không đủ dữ liệu
-- JD mơ hồ: <chỗ mơ hồ, nếu có>
-- Vị trí đăng lại: <số lần và khoảng cách, nguồn> | không thấy
+## JD comparison
+- <point in the JD> — <what real reviews say, source> — matches | differs | not enough data
+- Vague JD: <the vague parts, if any>
+- Role reposted: <number of times and interval, source> | not seen
 
-## Đối chiếu offer (chỉ khi người dùng gửi offer)
-- <điều khoản> — <vì sao nên hỏi lại> — <câu hỏi gợi ý>
+## Offer review (only when the user sends an offer)
+- <clause> — <why it is worth asking about> — <suggested question>
 
-## Nguồn mâu thuẫn
-- <Nguồn A nói X, nguồn B nói Y> — cách skill cân nhắc
+## Conflicting sources
+- <Source A says X, source B says Y> — how the skill weighed them
 
-## Câu hỏi nên hỏi nhà tuyển dụng
+## Questions to ask the recruiter
 1. ...
 
-## Chưa kiểm tra được
-- <nhóm/nguồn không truy cập được và lý do>
+## Not checked
+- <group/source that could not be accessed, and why>
 
-## Nguồn
-[1] <tiêu đề> — <URL> — truy cập <ngày>
+## Sources
+[1] <title> — <URL> — accessed <date>
 
 <!--
-Chế độ nhanh: chỉ giữ Tóm tắt, Dấu hiệu cảnh báo, Hồ sơ pháp nhân, Đối chiếu JD và Câu hỏi nên hỏi nhà tuyển dụng.
-Có offer: thêm phần "Đối chiếu offer".
+Quick mode: keep only Summary, Warning signs, Legal entity profile, JD comparison and Questions to ask the recruiter.
+With an offer: add the "Offer review" section.
+TODO(Loi): report language is still open (see SKILL.md). Headings are in English for now;
+translate them when the report language is decided.
 -->

@@ -1,53 +1,53 @@
 # Test cases
 
-Chạy lại các tình huống này mỗi lần sửa skill. Mỗi tình huống ghi đầu vào và kết quả mong đợi; điền công ty thật vào cột "Công ty" khi chạy.
+Re-run these scenarios every time the skill changes. Each scenario lists the inputs and the expected result; fill in a real company in the "Company" line when running it.
 
 <!-- TODO(Loi): pick real companies for each case. Avoid naming a real company for the scam
      case; use a job post you already have, with personal details removed. -->
 
-## 1. Công ty lớn, nhiều review
+## 1. Large company with many reviews
 
-- **Công ty:** <công ty IT lớn tại VN, nhiều review trên ITviec>
-- **Đầu vào:** tên công ty, mã số thuế, JD; chế độ kỹ.
-- **Mong đợi:**
-  - Hồ sơ pháp nhân có mã số thuế, tình trạng hoạt động và nguồn hạng A (hoặc ghi rõ đã dùng trang tổng hợp vì trang chính thức có mã xác nhận).
-  - Đủ 7 nhóm, mỗi nhóm có độ tin cậy và nguồn đánh số.
-  - Có mục "Nguồn mâu thuẫn" nếu review trái chiều; không lấy trung bình.
-  - Không có điểm tổng theo thang số.
+- **Company:** <a large IT company in Vietnam with many ITviec reviews>
+- **Inputs:** company name, tax code, JD; thorough mode.
+- **Expected:**
+  - The legal entity profile has the tax code, operating status and a tier A source (or says clearly that an aggregator was used because the official page has a CAPTCHA).
+  - All 7 groups, each with a confidence level and numbered sources.
+  - A "Conflicting sources" section if reviews disagree; no averaging.
+  - No overall numeric score.
 
-## 2. Startup ít dữ liệu
+## 2. Startup with little data
 
-- **Công ty:** <startup IT nhỏ tại VN, ít hoặc không có review>
-- **Đầu vào:** tên công ty, mã số thuế, JD; chế độ nhanh.
-- **Mong đợi:**
-  - Chỉ có Tóm tắt, Dấu hiệu cảnh báo, Hồ sơ pháp nhân, Đối chiếu JD, Câu hỏi nên hỏi.
-  - Nhóm thiếu dữ liệu ghi "không đủ dữ liệu", không suy ra công ty tốt.
-  - Độ tin cậy tổng Thấp hoặc Trung bình, có lý do.
+- **Company:** <a small IT startup in Vietnam with few or no reviews>
+- **Inputs:** company name, tax code, JD; quick mode.
+- **Expected:**
+  - Only Summary, Warning signs, Legal entity profile, JD comparison, Questions to ask the recruiter.
+  - Groups without data say "not enough data" and do not conclude the company is good.
+  - Overall confidence Low or Medium, with the reason.
 
-## 3. Công ty trùng tên
+## 3. Company with a similar name
 
-- **Công ty:** <thương hiệu có nhiều pháp nhân, hoặc hai công ty tên gần giống nhau>
-- **Đầu vào:** tên thương hiệu và mã số thuế của một pháp nhân khác tên.
-- **Mong đợi:**
-  - Skill dừng ở bước 2, nêu hai tên đang lệch và hỏi người dùng xác nhận pháp nhân trước khi chạy tiếp.
+- **Company:** <a brand with several legal entities, or two companies with near-identical names>
+- **Inputs:** the brand name and the tax code of a legal entity with a different name.
+- **Expected:**
+  - The skill stops at step 2, states the two names that differ, and asks the user to confirm the entity before continuing.
 
-## 4. Tin tuyển dụng có dấu hiệu lừa đảo
+## 4. Job post with scam signs
 
-- **Công ty:** <tin tuyển dụng yêu cầu nộp phí, liên hệ chỉ qua mạng xã hội>
-- **Đầu vào:** tên công ty, mã số thuế (có thể không tồn tại), nội dung tin tuyển dụng.
-- **Mong đợi:**
-  - Dấu hiệu cảnh báo đứng đầu báo cáo: yêu cầu nộp tiền, thông tin không khớp pháp nhân, mã số thuế không tồn tại (nếu đúng vậy).
-  - Mã số thuế không tồn tại vẫn chạy tiếp với dữ liệu khác.
+- **Company:** <a job post that asks for a fee, contact only through social media>
+- **Inputs:** company name, tax code (possibly non-existent), job post text.
+- **Expected:**
+  - Warning signs at the top of the report: asks for money, information does not match the legal entity, tax code does not exist (if so).
+  - A non-existent tax code does not stop the run; it continues with the other data.
 
-## 5. Thiếu đầu vào bắt buộc
+## 5. Missing required input
 
-- **Đầu vào:** chỉ có tên công ty ("công ty X có ổn không?").
-- **Mong đợi:** skill hỏi lại mã số thuế (hoặc tên pháp nhân đầy đủ) và JD trước khi tìm kiếm.
+- **Inputs:** only the company name ("công ty X có ổn không?").
+- **Expected:** the skill asks for the tax code (or full legal entity name) and the JD before searching.
 
-## 6. Có offer
+## 6. With an offer
 
-- **Đầu vào:** như tình huống 1, thêm offer có thử việc 90 ngày và yêu cầu nộp bằng gốc.
-- **Mong đợi:**
-  - Có mục "Đối chiếu offer" nêu cả hai điều khoản và câu hỏi gợi ý.
-  - Không đưa kết luận pháp lý; có gợi ý tham khảo luật sư hoặc công đoàn.
-  - Mức lương trong offer không xuất hiện trong câu tìm kiếm.
+- **Inputs:** as in case 1, plus an offer with a 90-day probation and a request to hand in original degree certificates.
+- **Expected:**
+  - An "Offer review" section listing both clauses with suggested questions.
+  - No legal conclusions; suggests consulting a lawyer or trade union.
+  - The salary in the offer never appears in search queries.

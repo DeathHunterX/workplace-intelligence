@@ -1,80 +1,82 @@
-# 7 nhóm tiêu chí đánh giá
+# The 7 criteria groups
 
-Mỗi nhóm có câu hỏi chính, tín hiệu cần tìm, nguồn gợi ý (xem `sources-vn.md`, `sources-global.md`) và bộ câu tìm kiếm. Thay `<tên>` bằng tên thương hiệu và tên pháp nhân; chạy cả hai vì review thường dùng tên thương hiệu còn văn bản pháp lý dùng tên pháp nhân.
+Each group has a key question, signals to look for, suggested sources (see `sources-vn.md`, `sources-global.md`) and a set of search queries. Replace `<name>` with both the brand name and the legal entity name; run both, because reviews usually use the brand while legal documents use the entity name.
 
-Không đưa tên người dùng, mức lương hay chi tiết offer của họ vào câu tìm kiếm.
+The Vietnamese queries are kept in Vietnamese on purpose: they are what finds Vietnamese pages.
 
-## 1. Pháp lý và tồn tại doanh nghiệp
+Never put the user's name, salary or offer details into a search query.
 
-- **Câu hỏi chính:** Công ty có thật, đang hoạt động, đúng pháp nhân không?
-- **Tín hiệu:** mã số thuế, tình trạng hoạt động, năm thành lập, vốn điều lệ, đổi tên/địa chỉ nhiều lần, bản án tranh chấp lao động.
-- **Nguồn:** cổng đăng ký doanh nghiệp, tra cứu người nộp thuế, trang tổng hợp mã số thuế, cổng bản án.
-- **Câu tìm kiếm:**
-  - `"<mã số thuế>"`
-  - `"<tên pháp nhân>" mã số thuế`
-  - `"<tên pháp nhân>" bản án tranh chấp lao động`
-  - `"<tên pháp nhân>" thay đổi đăng ký kinh doanh`
+## 1. Legal status and existence
 
-## 2. Kinh doanh và tài chính
+- **Key question:** Does the company exist, is it operating, and is it the right legal entity?
+- **Signals:** tax code, operating status, year founded, charter capital, frequent changes of name or address, labour-dispute court rulings.
+- **Sources:** national business registration portal, taxpayer lookup, tax-code aggregator sites, court ruling portal.
+- **Search queries:**
+  - `"<tax code>"`
+  - `"<legal entity name>" mã số thuế`
+  - `"<legal entity name>" bản án tranh chấp lao động`
+  - `"<legal entity name>" thay đổi đăng ký kinh doanh`
 
-- **Câu hỏi chính:** Công ty có đủ sức trả lương và phát triển 1–2 năm tới không?
-- **Tín hiệu:** báo cáo tài chính (nếu niêm yết), vòng gọi vốn, khách hàng lớn, tin tức thua lỗ, cắt giảm.
-- **Nguồn:** báo cáo tài chính trên HOSE/HNX, Crunchbase, báo kinh tế.
-- **Câu tìm kiếm:**
-  - `"<tên>" doanh thu lợi nhuận`
-  - `"<tên>" gọi vốn` / `"<tên>" funding round`
-  - `"<tên>" thua lỗ` / `"<tên>" cắt giảm`
-  - `"<tên>" Vietnam layoffs`
+## 2. Business and finances
 
-## 3. Ổn định nhân sự
+- **Key question:** Can the company afford to pay salaries and keep growing over the next 1–2 years?
+- **Signals:** financial statements (if listed), funding rounds, major clients, news of losses or cutbacks.
+- **Sources:** financial statements on HOSE/HNX, Crunchbase, business press.
+- **Search queries:**
+  - `"<name>" doanh thu lợi nhuận`
+  - `"<name>" gọi vốn` / `"<name>" funding round`
+  - `"<name>" thua lỗ` / `"<name>" cắt giảm`
+  - `"<name>" Vietnam layoffs`
 
-- **Câu hỏi chính:** Người ta có ở lại lâu không?
-- **Tín hiệu:** cùng một vị trí đăng tuyển liên tục, thời gian gắn bó trên LinkedIn, đợt nghỉ việc hàng loạt, layoff.
-- **Nguồn:** tin tuyển dụng trên TopCV, VietnamWorks, TopDev, ITviec; LinkedIn (chỉ kết quả tìm kiếm công khai hoặc người dùng tự xem); báo chí.
-- **Câu tìm kiếm:**
-  - `"<tên>" tuyển dụng "<vị trí>"` (xem cùng vị trí được đăng lại bao nhiêu lần, cách nhau bao lâu)
-  - `"<tên>" layoff` / `"<tên>" sa thải`
-  - `"<tên>" nghỉ việc hàng loạt`
+## 3. Staff stability
 
-## 4. Lương thưởng và phúc lợi
+- **Key question:** Do people stay for long?
+- **Signals:** the same role advertised over and over, tenure on LinkedIn, waves of resignations, layoffs.
+- **Sources:** job posts on TopCV, VietnamWorks, TopDev, ITviec; LinkedIn (public search results only, or content the user views and pastes); press.
+- **Search queries:**
+  - `"<name>" tuyển dụng "<position>"` (check how many times the same role was posted and how far apart)
+  - `"<name>" layoff` / `"<name>" sa thải`
+  - `"<name>" nghỉ việc hàng loạt`
 
-- **Câu hỏi chính:** Mức đãi ngộ so với thị trường và có trả đúng hạn không?
-- **Tín hiệu:** khoảng lương theo vị trí, lương tháng 13, đóng BHXH trên lương thật, trả OT, chậm lương.
-- **Nguồn:** review ITviec, Glassdoor; báo cáo lương thường niên (ITviec, TopDev); Levels.fyi; cổng bản án (nợ lương, BHXH).
-- **Câu tìm kiếm:**
-  - `"<tên>" lương "<vị trí>"`
-  - `"<tên>" chậm lương` / `"<tên>" nợ lương`
-  - `"<tên>" nợ BHXH` / `"<tên>" đóng bảo hiểm`
-  - `"<tên>" salary Vietnam`
+## 4. Pay and benefits
 
-## 5. Văn hoá và môi trường
+- **Key question:** How does pay compare with the market, and is it paid on time?
+- **Signals:** salary range by role, 13th-month salary, social insurance (BHXH) paid on the real salary, overtime pay, late salary.
+- **Sources:** ITviec and Glassdoor reviews; annual salary reports (ITviec, TopDev); Levels.fyi; court ruling portal (unpaid wages, social insurance).
+- **Search queries:**
+  - `"<name>" lương "<position>"`
+  - `"<name>" chậm lương` / `"<name>" nợ lương`
+  - `"<name>" nợ BHXH` / `"<name>" đóng bảo hiểm`
+  - `"<name>" salary Vietnam`
 
-- **Câu hỏi chính:** Làm việc ở đó hằng ngày ra sao?
-- **Tín hiệu:** OT, WLB, cách quản lý, cơ hội học hỏi, xu hướng review theo thời gian (tốt lên hay xấu đi).
-- **Nguồn:** review ITviec, Glassdoor; trang review ẩn danh, nhóm Facebook, Voz (hạng C).
-- **Câu tìm kiếm:**
-  - `"<tên>" review`
-  - `"<tên>" OT` / `"<tên>" môi trường làm việc`
-  - `"<tên>" reviews employees`
-  - `site:voz.vn "<tên>"`
+## 5. Culture and environment
 
-## 6. Quy trình tuyển dụng
+- **Key question:** What is day-to-day work like there?
+- **Signals:** overtime, work-life balance, management style, learning opportunities, how reviews trend over time (getting better or worse).
+- **Sources:** ITviec and Glassdoor reviews; free anonymous review sites, Facebook groups, Voz (tier C).
+- **Search queries:**
+  - `"<name>" review`
+  - `"<name>" OT` / `"<name>" môi trường làm việc`
+  - `"<name>" reviews employees`
+  - `site:voz.vn "<name>"`
 
-- **Câu hỏi chính:** Công ty đối xử với ứng viên thế nào?
-- **Tín hiệu:** số vòng, bài test dài không trả công, im lặng sau phỏng vấn, offer thay đổi phút chót.
-- **Nguồn:** review phỏng vấn trên ITviec, Glassdoor; cộng đồng (hạng C).
-- **Câu tìm kiếm:**
-  - `"<tên>" phỏng vấn`
-  - `"<tên>" interview process`
-  - `"<tên>" bài test` / `"<tên>" take-home`
+## 6. Hiring process
 
-## 7. Chuyên môn (riêng IT)
+- **Key question:** How does the company treat candidates?
+- **Signals:** number of rounds, long unpaid take-home tests, silence after interviews, offers changed at the last minute.
+- **Sources:** interview reviews on ITviec and Glassdoor; communities (tier C).
+- **Search queries:**
+  - `"<name>" phỏng vấn`
+  - `"<name>" interview process`
+  - `"<name>" bài test` / `"<name>" take-home`
 
-- **Câu hỏi chính:** Công việc có giúp phát triển nghề không?
-- **Tín hiệu:** outsource hay product, tech stack, engineering blog, open source, quy trình (code review, CI/CD).
-- **Nguồn:** website, trang tuyển dụng, engineering blog, GitHub của công ty (hạng D: chỉ để biết stack và quy trình, không kết luận văn hoá); review nhân viên cho phần quy trình thực tế.
-- **Câu tìm kiếm:**
-  - `"<tên>" engineering blog`
-  - `"<tên>" github`
-  - `"<tên>" tech stack`
-  - `"<tên>" outsource hay product`
+## 7. Engineering (IT only)
+
+- **Key question:** Will the work help the user grow professionally?
+- **Signals:** outsourcing or product, tech stack, engineering blog, open source, processes (code review, CI/CD).
+- **Sources:** the company's website, careers page, engineering blog, GitHub (tier D: only to learn the stack and processes, not to judge culture); employee reviews for how processes work in practice.
+- **Search queries:**
+  - `"<name>" engineering blog`
+  - `"<name>" github`
+  - `"<name>" tech stack`
+  - `"<name>" outsource hay product`

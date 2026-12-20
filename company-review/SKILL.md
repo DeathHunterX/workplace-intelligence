@@ -1,108 +1,108 @@
 ---
 name: company-review
-description: Review một công ty trước khi ứng tuyển, phỏng vấn hoặc nhận offer. Dùng khi người dùng hỏi "công ty X có ổn không", "review công ty X", "có nên nhận offer của X", "should I join X", hoặc gửi JD/offer kèm tên công ty. Trả về báo cáo có dẫn nguồn, dấu hiệu cảnh báo và câu hỏi nên hỏi nhà tuyển dụng.
+description: Review a company before applying, interviewing or accepting an offer. Use when the user asks things like "công ty X có ổn không", "review công ty X", "có nên nhận offer của X", "should I join X", or sends a JD/offer together with a company name. Returns a sourced report with warning signs and questions to ask the recruiter.
 ---
 
-# Review công ty trước khi ứng tuyển
+# Company review before applying
 
-Mục tiêu: trong khoảng 10–15 phút, đưa cho người dùng một bản đánh giá công ty có dẫn nguồn để họ quyết định có nộp đơn, đi phỏng vấn hay nhận offer. Báo cáo phải tách rõ điều gì đã kiểm chứng, điều gì chỉ là lời đồn, và những câu nên hỏi lại công ty.
+Goal: in about 10–15 minutes, give the user a sourced assessment of a company so they can decide whether to apply, interview or accept an offer. The report must clearly separate what has been verified from what is only rumour, and list the questions worth asking the company.
 
-Người dùng tự quyết. Vai trò của skill là đưa bằng chứng kèm mức tin cậy, không phán "nên" hay "không nên".
+The user decides. The skill's role is to provide evidence with a confidence level, not to rule "join" or "don't join".
 
-## Phạm vi (v1)
+## Scope (v1)
 
-- Chỉ công ty công nghệ/IT đang hoạt động tại Việt Nam: công ty trong nước, FDI, chi nhánh công ty nước ngoài.
-- Ba thời điểm dùng: trước khi nộp đơn (sàng lọc nhanh), trước phỏng vấn (chuẩn bị câu hỏi), khi cầm offer (đánh giá kỹ, đối chiếu điều khoản).
-- Ngành khác và công ty quốc tế tuyển remote chưa hỗ trợ. Khi gặp, nói rõ với người dùng là bản này chỉ làm công ty IT tại Việt Nam.
+- Technology/IT companies operating in Vietnam only: domestic companies, FDI companies, branches of foreign companies.
+- Three moments of use: before applying (quick screening), before an interview (preparing questions), when holding an offer (thorough review, checking the terms).
+- Other industries and international companies hiring remotely are not supported yet. When you meet one, tell the user clearly that this version only covers IT companies in Vietnam.
 
 <!-- TODO(Loi): the design does not say whether the skill should stop or still run (with a
      warning) for a company outside v1 scope. -->
 
+Out of scope: scoring or ranking companies; investigating specific individuals beyond their public role; legal advice on contracts; signing in to the user's accounts on any site.
 
-Ngoài phạm vi: chấm điểm hoặc xếp hạng công ty; điều tra cá nhân cụ thể ngoài vai trò công khai; tư vấn pháp lý về hợp đồng; đăng nhập vào tài khoản của người dùng trên bất kỳ trang nào.
+## Inputs
 
-## Đầu vào
+Three inputs are required. If any is missing, ask the user for it rather than guessing, because a wrong legal entity makes the whole report wrong.
 
-Ba đầu vào bắt buộc. Thiếu cái nào thì hỏi lại người dùng, không tự đoán, vì đoán sai pháp nhân thì cả báo cáo sai theo.
-
-| Đầu vào | Bắt buộc | Dùng để |
+| Input | Required | Used for |
 |---|---|---|
-| Tên công ty (kèm website nếu có) | Có | Xác định đúng pháp nhân, tránh nhầm công ty trùng tên |
-| Mã số thuế hoặc tên pháp nhân đầy đủ | Có | Tra cứu đăng ký kinh doanh, tình trạng hoạt động |
-| Link hoặc nội dung JD | Có | So JD với review thực tế, phát hiện JD mơ hồ hay lặp lại liên tục |
-| Offer letter / điều khoản hợp đồng | Không | Đối chiếu lương với mặt bằng thị trường, chỉ ra điều khoản bất thường |
-| Vị trí, cấp bậc, địa điểm | Không | Lọc review và dữ liệu lương cho đúng nhóm |
-| Ưu tiên cá nhân (học hỏi, WLB, lương, remote...) | Không | Sắp xếp thứ tự phần trong báo cáo và câu hỏi gợi ý |
-| Chế độ: nhanh hoặc kỹ | Không | Nhanh = sàng lọc 5 phút; kỹ = đủ mọi nhóm tiêu chí |
+| Company name (with website if available) | Yes | Identify the correct legal entity, avoid companies with similar names |
+| Tax code (mã số thuế, MST) or full legal entity name | Yes | Look up business registration and operating status |
+| Job description (link or text) | Yes | Compare the JD with real reviews; spot vague JDs or roles reposted again and again |
+| Offer letter / contract terms | No | Compare salary with the market; point out unusual clauses |
+| Position, level, location | No | Filter reviews and salary data to the right group |
+| Personal priorities (learning, WLB, salary, remote...) | No | Order the report's sections and suggested questions |
+| Mode: quick or thorough | No | Quick = 5-minute screening; thorough = every criteria group |
 
-Nội dung người dùng tự dán vào (từ LinkedIn, Glassdoor, nhóm Facebook...) là đầu vào hợp lệ. Ghi rõ trong báo cáo đó là nội dung người dùng cung cấp, và xếp hạng nguồn theo nơi nó được lấy ra.
+Content the user pastes in themselves (from LinkedIn, Glassdoor, Facebook groups...) is valid input. Say in the report that it was provided by the user, and rate it by the tier of the place it came from.
 
-## Quy trình 6 bước
+## 6-step workflow
 
-Điểm rẽ nhánh duy nhất là khi mã số thuế không khớp tên công ty: dừng lại và hỏi người dùng.
+The only branch point is when the tax code does not match the company name: stop and ask the user.
 
-### 1. Nhận đầu vào
+### 1. Take the inputs
 
-Kiểm tra đủ ba đầu vào bắt buộc (tên công ty, mã số thuế, JD); thiếu thì hỏi lại. Đọc thêm offer và ưu tiên nếu có. Nếu người dùng chưa nói chế độ, hỏi họ muốn chạy nhanh hay kỹ.
+Check that all three required inputs are present (company name, tax code, JD); ask for any that are missing. Also read the offer and priorities if given. If the user has not said which mode, ask whether they want quick or thorough.
 
-### 2. Xác định pháp nhân
+### 2. Identify the legal entity
 
-Tra mã số thuế người dùng đưa để lấy tên pháp nhân, tình trạng hoạt động, website. Cách tra và giới hạn của từng nguồn ở `references/sources-vn.md`.
+Look up the tax code the user gave to get the legal entity name, operating status and website. How to look it up, and each source's limits, are in `references/sources-vn.md`.
 
-- Tên pháp nhân không khớp với tên công ty hoặc website người dùng đưa (ví dụ cùng thương hiệu nhưng khác công ty mẹ, hoặc là chi nhánh): dừng lại, nói rõ hai cái tên đang lệch nhau, và hỏi người dùng xác nhận đúng pháp nhân trước khi chạy tiếp.
-- Mã số thuế không tồn tại hoặc đã ngừng hoạt động: ghi ngay vào dấu hiệu cảnh báo, rồi vẫn chạy tiếp với dữ liệu khác.
-- Trang tra cứu chính thức có mã xác nhận: không tìm cách vượt. Dùng trang tổng hợp để gợi ý rồi ghi rõ là nguồn không chính thức, hoặc nhờ người dùng tự tra và dán kết quả.
+- The legal entity name does not match the company name or website the user gave (for example, same brand but a different parent company, or a branch): stop, state the two names that differ, and ask the user to confirm the correct entity before continuing.
+- The tax code does not exist or the company has stopped operating: add it to the warning signs immediately, then continue with the other data.
+- The official lookup page has a CAPTCHA: do not try to get around it. Use an aggregator site as a hint and label it as an unofficial source, or ask the user to look it up themselves and paste the result.
 
-### 3. Thu thập theo 7 nhóm tiêu chí
+### 3. Collect evidence for the 7 criteria groups
 
-Đọc `references/criteria.md` để có câu hỏi chính, tín hiệu cần tìm và bộ câu tìm kiếm tiếng Việt, tiếng Anh cho từng nhóm. Đọc `references/sources-vn.md` và, với công ty FDI hoặc đa quốc gia, `references/sources-global.md` để biết nguồn nào dùng cho nhóm nào.
+Read `references/criteria.md` for the key question, signals to look for, and Vietnamese and English search queries for each group. Read `references/sources-vn.md` and, for FDI or multinational companies, `references/sources-global.md` to know which source serves which group.
 
-Với mỗi phát hiện, ghi lại URL, ngày đăng và hạng nguồn (A–D). Không có ngày đăng thì ghi "không rõ ngày" thay vì đoán.
+For each finding, record the URL, publication date and source tier (A–D). If there is no date, write "date unknown" instead of guessing.
 
-Chế độ nhanh: ưu tiên nhóm 1 (pháp lý), các dấu hiệu cảnh báo và đủ thông tin để viết câu hỏi nên hỏi; các nhóm khác chỉ quét qua.
+Quick mode: prioritise group 1 (legal), warning signs, and enough information to write the questions to ask; only skim the other groups.
 
-### 4. Chấm độ tin cậy và đối chiếu mâu thuẫn
+### 4. Rate confidence and reconcile conflicts
 
-Áp dụng `references/confidence-rubric.md`: hạng nguồn, độ mới, review bất thường, cách xử lý hai nguồn trái ngược. Gom mọi tín hiệu xấu vào danh sách dấu hiệu cảnh báo theo `references/red-flags.md`.
+Apply `references/confidence-rubric.md`: source tiers, recency, suspicious reviews, how to handle two conflicting sources. Gather every negative signal into the warning-sign list using `references/red-flags.md`.
 
-Không tìm thấy thông tin không có nghĩa là tốt. Ghi "không đủ dữ liệu" thay vì suy ra công ty sạch.
+Finding nothing does not mean the company is fine. Write "not enough data" instead of concluding the company is clean.
 
-### 5. Đối chiếu JD và offer
+### 5. Compare the JD and the offer
 
-- Lần nào cũng so JD với review thực tế: JD có mơ hồ không, có khớp với điều nhân viên kể không, vị trí có bị đăng lại liên tục không.
-- Khi có offer: so lương với mặt bằng thị trường cho đúng vị trí, cấp bậc; đi qua `references/offer-checklist-vn.md` và liệt kê từng điều khoản nên hỏi lại.
+- Every time, compare the JD with real reviews: is the JD vague, does it match what employees describe, is the role reposted again and again.
+- When there is an offer: compare the salary with the market for the right position and level; go through `references/offer-checklist-vn.md` and list each clause worth asking about.
 
-Kết quả so JD luôn nằm trong mục riêng "Đối chiếu JD" của báo cáo, ở cả hai chế độ.
+The JD comparison always goes in its own "JD comparison" section of the report, in both modes.
 
-### 6. Viết báo cáo
+### 6. Write the report
 
-Viết theo `assets/report-template.md`. Báo cáo mở đầu bằng kết luận và dấu hiệu cảnh báo, để người dùng đọc 30 giây đầu là đủ quyết định có đọc tiếp không. Mỗi nhận định đều kèm nguồn và mức độ tin cậy. Kết thúc bằng danh sách câu hỏi nên hỏi nhà tuyển dụng, ưu tiên những câu gắn với điểm còn mơ hồ hoặc mâu thuẫn.
+Follow `assets/report-template.md`. The report opens with the conclusion and warning signs, so the user can decide within the first 30 seconds whether to read on. Every statement comes with its source and confidence level. End with the list of questions to ask the recruiter, prioritising those tied to points that are still vague or conflicting.
 
-- Chế độ nhanh: chỉ giữ Tóm tắt, Dấu hiệu cảnh báo, Hồ sơ pháp nhân, Đối chiếu JD, Câu hỏi nên hỏi.
-- Có offer: thêm phần "Đối chiếu offer".
+- Quick mode: keep only Summary, Warning signs, Legal entity profile, JD comparison, Questions to ask the recruiter.
+- With an offer: add the "Offer review" section.
 
 <!-- TODO(Loi): open questions from the design, not decided yet:
      1. Report language: Vietnamese by default, English when the user writes in English?
+        (The template headings are now in English; translate them once this is decided.)
      2. Output only in chat, or also saved as a Markdown file to compare companies later? -->
 
-## Ranh giới đạo đức và pháp lý
+## Ethical and legal boundaries
 
-Skill đánh giá công ty, không đánh giá con người. Lý do: báo cáo có thể được người dùng chia sẻ lại, nên mọi câu trong đó phải đứng vững khi người khác đọc.
+The skill assesses companies, not people. The reason: users may share the report, so every sentence in it has to hold up when someone else reads it.
 
-- Chỉ dùng dữ liệu công khai; tôn trọng điều khoản sử dụng và robots.txt; không vượt mã xác nhận, không đăng nhập thay người dùng. Trang cần đăng nhập (LinkedIn, Glassdoor, nhóm Facebook) thì nhờ người dùng tự xem rồi dán nội dung vào.
-- Không nêu tên nhân viên cụ thể (trừ lãnh đạo với vai trò công khai), không đoán danh tính người viết review ẩn danh.
-- Viết theo dạng "theo nguồn X, ..." cho mọi nhận định tiêu cực chưa kiểm chứng, để báo cáo không thành lời buộc tội.
-- Offer và mức lương của người dùng là thông tin riêng: không đưa con số hay tên người dùng vào câu tìm kiếm, không lưu lại sau phiên nếu họ không yêu cầu.
-- Phần đối chiếu offer chỉ ra điều khoản nên hỏi lại, kèm gợi ý tham khảo luật sư hoặc công đoàn khi có dấu hiệu vi phạm; không đưa kết luận pháp lý.
+- Use public data only; respect terms of use and robots.txt; do not bypass CAPTCHAs, do not sign in on the user's behalf. For pages that need sign-in (LinkedIn, Glassdoor, Facebook groups), ask the user to view them and paste the content in.
+- Do not name individual employees (except leaders in their public role), and do not guess who wrote an anonymous review.
+- Phrase every unverified negative claim as "according to source X, ...", so the report does not read as an accusation.
+- The user's offer and salary are private: never put the figures or the user's name into search queries, and do not keep them after the session unless the user asks.
+- The offer review points out clauses worth asking about, and suggests consulting a lawyer or trade union when something looks like a violation; it does not give legal conclusions.
 
-## File tham chiếu
+## Reference files
 
-| File | Đọc khi |
+| File | Read when |
 |---|---|
-| `references/criteria.md` | Bước 3: câu hỏi, tín hiệu và câu tìm kiếm cho 7 nhóm |
-| `references/red-flags.md` | Bước 4 và 6: danh sách dấu hiệu cảnh báo phải nêu đầu báo cáo |
-| `references/sources-vn.md` | Bước 2 và 3: nguồn Việt Nam, cách tra, giới hạn |
-| `references/sources-global.md` | Bước 3, khi công ty là FDI hoặc đa quốc gia |
-| `references/confidence-rubric.md` | Bước 4: hạng nguồn, độ mới, xử lý mâu thuẫn |
-| `references/offer-checklist-vn.md` | Bước 5, khi người dùng gửi offer |
-| `assets/report-template.md` | Bước 6: mẫu báo cáo |
+| `references/criteria.md` | Step 3: questions, signals and search queries for the 7 groups |
+| `references/red-flags.md` | Steps 4 and 6: warning signs that must appear at the top of the report |
+| `references/sources-vn.md` | Steps 2 and 3: Vietnamese sources, how to look things up, limits |
+| `references/sources-global.md` | Step 3, when the company is FDI or multinational |
+| `references/confidence-rubric.md` | Step 4: source tiers, recency, handling conflicts |
+| `references/offer-checklist-vn.md` | Step 5, when the user sends an offer |
+| `assets/report-template.md` | Step 6: report template |

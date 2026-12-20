@@ -1,29 +1,29 @@
-# Điều khoản nên hỏi lại trong offer (Việt Nam)
+# Offer clauses worth asking about (Vietnam)
 
-Dùng ở bước 5 khi người dùng gửi offer letter hoặc hợp đồng. Mục đích là chỉ ra điều khoản nên hỏi lại, không đưa kết luận pháp lý. Khi có dấu hiệu vi phạm, gợi ý người dùng tham khảo luật sư hoặc công đoàn.
+Use in step 5 when the user sends an offer letter or contract. The aim is to point out clauses worth asking about, not to give legal conclusions. When something looks like a violation, suggest the user consult a lawyer or trade union.
 
-Offer và mức lương của người dùng là thông tin riêng: không đưa con số hay tên người dùng vào câu tìm kiếm, không lưu lại sau phiên nếu họ không yêu cầu.
+The user's offer and salary are private: never put the figures or the user's name into search queries, and do not keep them after the session unless the user asks.
 
-> Ghi chú cho người bảo trì: các điều luật dưới đây dẫn theo Bộ luật Lao động 2019 (số 45/2019/QH14). Kiểm tra lại văn bản hiện hành và các nghị định hướng dẫn trước khi phát hành, vì luật có thể được sửa đổi.
+> Maintainer note: the articles below refer to the Labour Code 2019 (Bộ luật Lao động, No. 45/2019/QH14). Check the current text and implementing decrees before release, as the law may have been amended.
 
-## Danh sách kiểm tra
+## Checklist
 
-| Điều khoản | Nên hỏi lại khi | Căn cứ tham khảo |
+| Clause | Worth asking about when | Reference |
 |---|---|---|
-| Thời gian thử việc | Dài hơn mức tối đa cho loại công việc (ví dụ quá 60 ngày với vị trí cần trình độ cao đẳng trở lên, quá 180 ngày với quản lý doanh nghiệp) | BLLĐ 2019, Điều 25 |
-| Lương thử việc | Thấp hơn 85% lương chính thức của công việc đó | BLLĐ 2019, Điều 26 |
-| Giữ giấy tờ gốc | Yêu cầu nộp bản chính văn bằng, chứng chỉ, giấy tờ tuỳ thân | BLLĐ 2019, Điều 17 |
-| Đặt cọc, nộp tiền | Yêu cầu đặt cọc, nộp tiền bảo đảm hoặc mua thiết bị để được nhận việc | BLLĐ 2019, Điều 17 |
-| Phạt tiền khi nghỉ hoặc vi phạm | Có khoản phạt tiền, trừ lương thay cho xử lý kỷ luật | BLLĐ 2019, Điều 127 |
-| Bồi hoàn chi phí đào tạo | Có cam kết bồi hoàn nhưng không ghi rõ khoá đào tạo, chi phí, thời gian cam kết | BLLĐ 2019, Điều 62 (hợp đồng đào tạo nghề) |
-| Đóng BHXH | Lương đóng BHXH thấp hơn nhiều so với lương thật, hoặc không nói rõ mức đóng | Hỏi lại mức lương làm căn cứ đóng |
-| Lương tháng 13, thưởng | Chỉ hứa miệng hoặc ghi "tuỳ kết quả kinh doanh" mà không có tiêu chí | Hỏi lại điều kiện bằng văn bản |
-| OT | Không ghi cách tính hoặc "lương đã gồm OT" | Hỏi lại cách tính và giới hạn giờ |
-| Không cạnh tranh, bảo mật | Phạm vi rộng hoặc thời gian dài sau khi nghỉ | Hỏi lại phạm vi; gợi ý tham khảo luật sư |
-| Thay đổi so với lúc phỏng vấn | Lương, chức danh, địa điểm hoặc hình thức làm việc khác điều đã trao đổi | Hỏi lại và đề nghị ghi vào văn bản |
+| Probation period | Longer than the maximum for the type of job (e.g. over 60 days for roles needing a college degree or higher, over 180 days for company managers) | Labour Code 2019, Art. 25 |
+| Probation salary | Below 85% of the official salary for that job | Labour Code 2019, Art. 26 |
+| Holding original documents | Asks for original degrees, certificates or identity documents | Labour Code 2019, Art. 17 |
+| Deposits, payments | Asks for a deposit, security payment or equipment purchase to get the job | Labour Code 2019, Art. 17 |
+| Cash penalties for resigning or violations | Cash fines or salary deductions instead of disciplinary procedures | Labour Code 2019, Art. 127 |
+| Training cost reimbursement | A reimbursement commitment that does not specify the course, cost and commitment period | Labour Code 2019, Art. 62 (vocational training contracts) |
+| Social insurance (BHXH) | The salary used for social insurance is much lower than the real salary, or the amount is not stated | Ask which salary is used as the basis for contributions |
+| 13th-month salary, bonuses | Only promised verbally, or "depends on business results" with no criteria | Ask for the conditions in writing |
+| Overtime | No calculation method, or "salary already includes OT" | Ask how it is calculated and the hour limits |
+| Non-compete, confidentiality | Broad scope or long duration after leaving | Ask about the scope; suggest consulting a lawyer |
+| Changes since the interview | Salary, title, location or working arrangement differs from what was discussed | Ask about it and request that it be put in writing |
 
-## So lương với mặt bằng
+## Comparing salary with the market
 
-- Lọc theo vị trí, cấp bậc, địa điểm nếu người dùng đưa.
-- Dùng review lương trên ITviec, Glassdoor và báo cáo lương thường niên; ghi rõ năm của báo cáo và số mẫu nếu nguồn có nêu.
-- Chỉ nói "thấp hơn / ngang / cao hơn mặt bằng" kèm khoảng tham chiếu và độ tin cậy, không nói con số "đúng".
+- Filter by position, level and location if the user gave them.
+- Use salary reviews on ITviec and Glassdoor and annual salary reports; state the report's year and sample size if the source gives it.
+- Only say "below / in line with / above the market" with the reference range and confidence level; never give a "correct" figure.

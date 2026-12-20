@@ -1,13 +1,13 @@
-# Nguồn quốc tế
+# International sources
 
-Dùng thêm khi công ty là FDI, chi nhánh hoặc thuộc tập đoàn đa quốc gia. Với công ty Việt Nam nhỏ, các nguồn này thường rất mỏng; ghi "không đủ dữ liệu" thay vì kéo dữ liệu của công ty mẹ ở nước khác sang.
+Use these in addition when the company is FDI, a branch, or part of a multinational group. For small Vietnamese companies these sources are usually very thin; write "not enough data" rather than pulling in data about a parent company in another country.
 
-Khi dùng dữ liệu của công ty mẹ hoặc văn phòng ở nước khác, ghi rõ đó không phải dữ liệu của pháp nhân tại Việt Nam.
+When you use data about a parent company or an office in another country, say clearly that it is not data about the legal entity in Vietnam.
 
-| Nguồn | Nhóm | Hạng | Cách dùng và giới hạn |
+| Source | Groups | Tier | How to use it and limits |
 |---|---|---|---|
-| Glassdoor, Indeed | 4, 5, 6 | B | Dày với công ty đa quốc gia, rất mỏng với công ty VN nhỏ; nhiều trang cần đăng nhập nên người dùng tự xem và dán. Lọc theo địa điểm Việt Nam nếu được |
-| LinkedIn | 3 | B | Số nhân sự, thời gian gắn bó, đợt nghỉ việc; cần đăng nhập và cấm scraping, nên chỉ dùng kết quả tìm kiếm công khai hoặc nội dung người dùng tự xem rồi dán |
-| Levels.fyi | 4 | B | Ít dữ liệu VN; chỉ dùng khi có mẫu cho văn phòng Việt Nam |
-| Crunchbase | 2, 3 | B | Giới hạn trường miễn phí |
-| Báo công nghệ khu vực (Tech in Asia) | 2, 3 | B | Một số bài có paywall |
+| Glassdoor, Indeed | 4, 5, 6 | B | Rich for multinationals, very thin for small Vietnamese companies; many pages need sign-in, so the user views and pastes. Filter by Vietnam location where possible |
+| LinkedIn | 3 | B | Headcount, tenure, waves of departures; needs sign-in and forbids scraping, so use only public search results or content the user views and pastes |
+| Levels.fyi | 4 | B | Little Vietnamese data; use only when there are samples for the Vietnam office |
+| Crunchbase | 2, 3 | B | Limited free fields |
+| Regional tech press (Tech in Asia) | 2, 3 | B | Some articles are paywalled |
