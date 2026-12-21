@@ -106,7 +106,7 @@ The report in chat is complete; saving is optional. When the user asks to save, 
 
 - Ask where to save if the user has not said: an existing Obsidian vault, a job review folder, another folder, or an export package to download.
 - For a vault, learn its conventions first (its `CLAUDE.md`, folder tree, a few notes' frontmatter, any existing note for this company) and follow them; use `assets/templates/` only where the vault has none.
-- Show a write plan (each file with create, append or new version) and wait for the user's approval of that exact list. Check it with `python3 scripts/check_paths.py plan.json` first.
+- Show a write plan (each file with its kind and create, append or new version) and wait for the user's approval of that exact list. Check it with `python3 scripts/check_paths.py plan.json` first, and again with `--final` right before writing. No script writes files; you write them after approval.
 - Never overwrite, delete or write outside the chosen folder; read back each file after writing and give the real paths.
 - Save the CV only with the user's explicit consent, linked to one application, role and CV version.
 - In Claude.ai, local paths (including Windows paths and vault folders) cannot be reached: say so and offer the export package. Never say a file was saved on the user's machine.

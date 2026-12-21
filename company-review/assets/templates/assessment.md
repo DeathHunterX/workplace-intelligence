@@ -1,4 +1,5 @@
 ---
+kind: assessment
 company_id: <tax code>
 date: <YYYY-MM-DD>
 mode: <quick | thorough>

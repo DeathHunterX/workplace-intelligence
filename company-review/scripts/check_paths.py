@@ -3,25 +3,40 @@
 
 Implements the safe writing rules in references/storage.md. Read-only: it reads
 the plan and looks at the chosen folder, prints a report and writes nothing.
-Standard library only.
+No script in this skill writes files; Claude writes them after the user
+approves the plan. Standard library only.
 
 Usage:
-    python3 scripts/check_paths.py plan.json [--json]
+    python3 scripts/check_paths.py plan.json [--json]          # before asking for approval
+    python3 scripts/check_paths.py plan.json --final [--json]  # again, right before writing
 
-Plan example ("company_id" and "legal_name" are optional but enable the
-duplicate check):
+Plan example. "company_id" and "legal_name" identify the company for the
+duplicate check; "cv_consent" must be true for a CV; "write_to" is the exact
+file the first check proposed for a new version (needed with --final);
+"manual_duplicate_check": "confirmed_by_user" is set only after an incomplete
+scan, once the existing notes were searched by hand and the user confirmed
+there is no note for this company:
 
 {
   "root": "/path/to/vault-or-job-review-folder",
   "company_id": "0000000000",
   "legal_name": "Example Technology Co., Ltd",
   "files": [
-    {"path": "companies/0000000000-example-co/company.md", "action": "create"},
-    {"path": "companies/0000000000-example-co/evidence-log.md", "action": "append"},
-    {"path": "companies/0000000000-example-co/assessments/2026-12-21.md", "action": "new_version"},
-    {"path": "cv/cv-v1.md", "action": "new_version"}
+    {"path": "companies/0000000000-example-co/company.md", "kind": "company", "action": "create"},
+    {"path": "companies/0000000000-example-co/evidence-log.md", "kind": "evidence_log", "action": "append"},
+    {"path": "companies/0000000000-example-co/assessments/2026-12-21.md", "kind": "assessment",
+     "action": "new_version", "write_to": "companies/0000000000-example-co/assessments/2026-12-21.md"},
+    {"path": "cv/cv-v1.md", "kind": "cv", "action": "new_version", "cv_consent": true}
   ]
 }
+
+Frontmatter parser limits (duplicate check): it reads only simple "key: value"
+lines inside a leading "---" block, within the first 40 lines of a note. It does
+not understand nested YAML, multi-line values or block lists ("- item" lines).
+Notes with no frontmatter, or with the tax code only in the body, are not found.
+Unreadable notes (dangling symlinks included), symlinked folders it does not
+enter and a scan that stops early make the scan incomplete, which blocks
+creating a new company note.
 
 Exit code: 0 when every file is allowed, 1 when any file is blocked, 2 on input errors.
 """
@@ -33,21 +48,22 @@ import re
 import sys
 
 ACTIONS = ("create", "append", "new_version")
+KINDS = ("company", "assessment", "evidence_log", "application", "jd", "cv", "report", "other")
 SKIP_DIRS = {".obsidian", ".trash", ".git"}
 # Notes of these kinds also carry company_id but are not the company note.
-NOT_COMPANY_TAGS = ("assessment", "evidence-log", "application", "jd", "cv")
+NOT_COMPANY = ("assessment", "evidence-log", "evidence_log", "application", "jd", "cv", "report")
 MAX_SCAN_FILES = 5000
 MAX_FRONTMATTER_LINES = 40
 WINDOWS_PATH = re.compile(r"^[A-Za-z]:|\\")
-CV_VERSION = re.compile(r"^(?P<stem>cv-v)(?P<n>\d+)(?P<ext>\.md)$")
-DATED = re.compile(r"^(?P<stem>\d{4}-\d{2}-\d{2})(?:-(?P<n>\d+))?(?P<ext>\.md)$")
+CV_VERSION = re.compile(r"^cv-v(?P<n>\d+)\.md$")
+DATED = re.compile(r"^(?P<stem>\d{4}-\d{2}-\d{2})(?:-(?P<n>\d+))?\.md$")
 
 
 class InputError(ValueError):
     """Raised when the plan does not follow the expected shape."""
 
 
-def load_plan(data):
+def load_plan(data, final):
     if not isinstance(data, dict):
         raise InputError("top level: expected a JSON object")
     root = data.get("root")
@@ -56,14 +72,25 @@ def load_plan(data):
     files = data.get("files")
     if not isinstance(files, list) or not files:
         raise InputError("files: expected a non-empty list")
-    for i, item in enumerate(files):
-        if not isinstance(item, dict) or not isinstance(item.get("path"), str):
-            raise InputError(f"files[{i}]: expected an object with a 'path' string")
-        if item.get("action") not in ACTIONS:
-            raise InputError(f"files[{i}].action: expected one of {', '.join(ACTIONS)} (there is no overwrite or delete)")
     for key in ("company_id", "legal_name"):
         if key in data and not isinstance(data[key], str):
             raise InputError(f"{key}: expected text")
+    if data.get("manual_duplicate_check", "confirmed_by_user") != "confirmed_by_user":
+        raise InputError("manual_duplicate_check: the only value is 'confirmed_by_user'")
+    for i, item in enumerate(files):
+        where = f"files[{i}]"
+        if not isinstance(item, dict) or not isinstance(item.get("path"), str):
+            raise InputError(f"{where}: expected an object with a 'path' string")
+        if item.get("action") not in ACTIONS:
+            raise InputError(f"{where}.action: expected one of {', '.join(ACTIONS)} (there is no overwrite or delete)")
+        if item.get("kind") not in KINDS:
+            raise InputError(f"{where}.kind: expected one of {', '.join(KINDS)}")
+        if "write_to" in item and not isinstance(item["write_to"], str):
+            raise InputError(f"{where}.write_to: expected a path")
+        if final and item["action"] == "new_version" and "write_to" not in item:
+            raise InputError(f"{where}.write_to: --final needs the exact file the first check proposed")
+        if "cv_consent" in item and item["cv_consent"] not in (True, False):
+            raise InputError(f"{where}.cv_consent: expected true or false")
     return data
 
 
@@ -75,7 +102,7 @@ def _inside(path, root):
 
 
 def check_path(raw, root_real):
-    """Return (resolved path or None, reason or None) for one relative path."""
+    """Return (absolute path or None, reason or None) for one relative path."""
     if WINDOWS_PATH.search(raw):
         return None, "Windows-style path; use a path relative to the chosen folder (in Claude.ai, use the export package)"
     if os.path.isabs(raw):
@@ -86,31 +113,37 @@ def check_path(raw, root_real):
     if any(p in ("", ".") for p in parts):
         return None, "path has empty or '.' segments"
     target = os.path.join(root_real, *parts)
-    # realpath follows symlinks in every existing part of the path.
+    # realpath follows every symlink in the path, dangling ones included.
     if not _inside(os.path.realpath(target), root_real):
         return None, "a symlink takes this path outside the chosen folder"
+    # A symlinked folder inside the root is refused too: it can be repointed after the check.
+    probe = root_real
+    for part in parts[:-1]:
+        probe = os.path.join(probe, part)
+        if os.path.islink(probe):
+            return None, "path goes through a symlinked folder; write to a real folder"
     return target, None
 
 
 def next_version(target):
-    """Return the next free file name for a dated or numbered file."""
+    """Return the next free file name for a dated or numbered file, or None."""
     folder, name = os.path.split(target)
-    cv = CV_VERSION.match(name)
-    dated = DATED.match(name)
-    if cv:
+    if CV_VERSION.match(name):
         taken = set()
         if os.path.isdir(folder):
             for other in os.listdir(folder):
                 m = CV_VERSION.match(other)
                 if m:
                     taken.add(int(m.group("n")))
-        n = max(taken) + 1 if taken else int(cv.group("n"))
+        n = max(taken) + 1 if taken else int(CV_VERSION.match(name).group("n"))
         return os.path.join(folder, f"cv-v{n}.md")
+    dated = DATED.match(name)
     if dated:
         stem = dated.group("stem")
         candidate = os.path.join(folder, f"{stem}.md")
         n = 2
-        while os.path.exists(candidate):
+        # lexists also counts a dangling symlink as taken.
+        while os.path.lexists(candidate):
             candidate = os.path.join(folder, f"{stem}-{n}.md")
             n += 1
         return candidate
@@ -118,11 +151,11 @@ def next_version(target):
 
 
 def read_frontmatter(path):
-    """Return a dict of simple 'key: value' frontmatter lines, or {}."""
+    """Return (dict of simple 'key: value' frontmatter lines, readable)."""
     try:
         with open(path, encoding="utf-8") as handle:
             if handle.readline().strip() != "---":
-                return {}
+                return {}, True
             result = {}
             for _ in range(MAX_FRONTMATTER_LINES):
                 line = handle.readline()
@@ -131,110 +164,169 @@ def read_frontmatter(path):
                 if ":" in line:
                     key, value = line.split(":", 1)
                     result[key.strip()] = value.strip().strip("'\"")
-            return result
+            return result, True
     except (OSError, UnicodeDecodeError):
-        return {}
+        return {}, False
+
+
+def _norm(text):
+    return " ".join((text or "").split()).casefold()
 
 
 def find_company_notes(root_real, company_id, legal_name):
-    """Return (notes matching the company, whether the scan stopped early)."""
-    matches, scanned = [], 0
-    wanted_name = (legal_name or "").strip().casefold()
-    for folder, dirs, files in os.walk(root_real):
+    """Return (matching notes, incomplete reasons). Matches use frontmatter, never file names."""
+    matches, problems, scanned = [], [], 0
+    wanted_id, wanted_name = (company_id or "").strip(), _norm(legal_name)
+
+    def on_error(err):
+        problems.append(f"could not read folder {err.filename}")
+
+    for folder, dirs, files in os.walk(root_real, onerror=on_error):
         dirs[:] = sorted(d for d in dirs if d not in SKIP_DIRS)
+        for d in [d for d in dirs if os.path.islink(os.path.join(folder, d))]:
+            # os.walk does not follow symlinked folders, so notes inside them are not scanned.
+            problems.append(f"did not scan symlinked folder {os.path.relpath(os.path.join(folder, d), root_real)}")
         for name in sorted(files):
             if not name.endswith(".md"):
                 continue
             scanned += 1
             if scanned > MAX_SCAN_FILES:
-                return matches, True
+                problems.append(f"stopped after {MAX_SCAN_FILES} notes")
+                return matches, problems
             path = os.path.join(folder, name)
-            meta = read_frontmatter(path)
-            same_id = company_id and meta.get("company_id") == company_id
-            same_name = wanted_name and meta.get("legal_name", "").casefold() == wanted_name
-            tags = meta.get("tags", "")
-            other_kind = any(re.search(rf"\b{t}\b", tags) for t in NOT_COMPANY_TAGS)
-            if (same_id or same_name) and not other_kind:
-                matches.append(os.path.relpath(path, root_real))
-    return matches, False
+            rel = os.path.relpath(path, root_real)
+            meta, readable = read_frontmatter(path)
+            if not readable:
+                problems.append(f"could not read {rel}")
+                continue
+            kind_text = (meta.get("kind", "") + " " + meta.get("tags", "")).casefold()
+            if any(re.search(rf"(?<![\w-]){re.escape(k)}(?![\w-])", kind_text) for k in NOT_COMPANY):
+                continue
+            same_id = wanted_id and meta.get("company_id", "").strip() == wanted_id
+            same_name = wanted_name and _norm(meta.get("legal_name")) == wanted_name
+            if same_id or same_name:
+                matches.append(rel)
+    return matches, problems
 
 
-def check_plan(data):
-    plan = load_plan(data)
-    root = os.path.expanduser(plan["root"])
-    if not os.path.isdir(root):
-        raise InputError(f"root: folder not found: {plan['root']}")
-    root_real = os.path.realpath(root)
-    notes, partial = find_company_notes(root_real, plan.get("company_id"), plan.get("legal_name"))
-    results, seen = [], set()
-    for item in plan["files"]:
-        raw, action = item["path"], item["action"]
-        entry = {"path": raw, "action": action, "allowed": False, "exists": False, "write_to": None, "reason": None}
-        target, reason = check_path(raw, root_real)
-        if reason:
-            entry["reason"] = reason
-            results.append(entry)
-            continue
-        entry["exists"] = os.path.exists(target)
-        if os.path.isdir(target):
-            entry["reason"] = "path is a folder, not a file"
-        elif action == "create" and entry["exists"]:
+def _check_entry(item, root_real, plan, notes, problems, final, seen):
+    raw, action, kind = item["path"], item["action"], item["kind"]
+    entry = {"path": raw, "kind": kind, "action": action, "allowed": False, "exists": False,
+             "write_to": None, "reason": None}
+    target, reason = check_path(raw, root_real)
+    if reason:
+        entry["reason"] = reason
+        return entry
+    entry["exists"] = os.path.lexists(target)
+    if os.path.isdir(target):
+        entry["reason"] = "path is a folder, not a file"
+        return entry
+    if kind == "cv" and item.get("cv_consent") is not True:
+        entry["reason"] = "a CV is saved only after the user explicitly agrees to saving the CV (cv_consent: true)"
+        return entry
+
+    if action == "create":
+        if entry["exists"]:
             proposal = next_version(target)
             entry["reason"] = "file already exists; it is never overwritten"
             if proposal:
                 entry["reason"] += f"; use new_version ({os.path.relpath(proposal, root_real)})"
-        elif action == "new_version":
+            return entry
+        write_to = raw
+    elif action == "append":
+        if os.path.islink(target) or (entry["exists"] and not os.path.isfile(target)):
+            entry["reason"] = "existing entry is a symlink or not a regular file"
+            return entry
+        write_to = raw
+    else:
+        if final:
+            write_to = item["write_to"]
+        else:
             proposal = next_version(target)
             if proposal is None:
                 entry["reason"] = "new_version needs a dated name (YYYY-MM-DD.md) or a CV version name (cv-vN.md)"
-            else:
-                entry["write_to"] = os.path.relpath(proposal, root_real)
-        else:
-            entry["write_to"] = raw
-        if entry["write_to"] and entry["write_to"] in seen:
-            entry["reason"], entry["write_to"] = "the plan writes this file twice", None
-        if entry["write_to"] and os.path.basename(raw) == "company.md" and action == "create":
-            others = [n for n in notes if n != entry["write_to"]]
-            if others:
-                entry["reason"], entry["write_to"] = (
-                    "a note for this company already exists: " + ", ".join(others) + "; update it instead", None)
-        if entry["write_to"]:
-            entry["allowed"] = True
-            seen.add(entry["write_to"])
-        results.append(entry)
+                return entry
+            write_to = os.path.relpath(proposal, root_real).replace(os.sep, "/")
+        # Re-check the chosen file itself: inside the folder, no symlink, still free.
+        chosen, reason = check_path(write_to, root_real)
+        if reason:
+            entry["reason"] = f"new version {write_to}: {reason}"
+            return entry
+        if os.path.lexists(chosen):
+            entry["reason"] = f"new version {write_to} already exists; run the first check again"
+            return entry
+
+    if write_to in seen:
+        entry["reason"] = "the plan writes this file twice"
+        return entry
+    if kind == "company":
+        if not (plan.get("company_id") or plan.get("legal_name")):
+            entry["reason"] = "a company note needs company_id or legal_name in the plan for the duplicate check"
+            return entry
+        others = [n for n in notes if n != write_to]
+        if others:
+            entry["reason"] = "a note for this company already exists: " + ", ".join(others) + "; update it instead"
+            return entry
+        confirmed = plan.get("manual_duplicate_check") == "confirmed_by_user"
+        if problems and not confirmed and not (action == "append" and write_to in notes):
+            entry["reason"] = ("the duplicate scan is incomplete (" + "; ".join(problems[:3])
+                               + "); search the notes by hand and ask the user to confirm there is no note for"
+                               " this company before creating one")
+            return entry
+    entry["write_to"], entry["allowed"] = write_to, True
+    seen.add(write_to)
+    return entry
+
+
+def check_plan(data, final=False):
+    plan = load_plan(data, final)
+    root = os.path.expanduser(plan["root"])
+    if not os.path.isdir(root):
+        raise InputError(f"root: folder not found: {plan['root']}")
+    root_real = os.path.realpath(root)
+    notes, problems = find_company_notes(root_real, plan.get("company_id"), plan.get("legal_name"))
+    seen = set()
+    results = [_check_entry(item, root_real, plan, notes, problems, final, seen) for item in plan["files"]]
     return {
         "root": root_real,
+        "final": final,
         "existing_company_notes": notes,
-        "scan_incomplete": partial,
+        "scan_problems": problems,
         "files": results,
         "all_allowed": all(r["allowed"] for r in results),
     }
 
 
 def render(report):
-    lines = ["# Write plan check", "", f"- Root: {report['root']}"]
+    title = "# Final check before writing" if report["final"] else "# Write plan check"
+    lines = [title, "", f"- Root: {report['root']}"]
     if report["existing_company_notes"]:
         lines.append("- Existing notes for this company: " + ", ".join(report["existing_company_notes"]))
-    if report["scan_incomplete"]:
-        lines.append(f"- Note: the duplicate scan stopped after {MAX_SCAN_FILES} notes; search the rest by hand.")
-    lines += ["", "| Path | Action | Exists | Result |", "|---|---|---|---|"]
+    for problem in report["scan_problems"]:
+        lines.append(f"- Duplicate scan incomplete: {problem}")
+    lines += ["", "| Path | Kind | Action | Exists | Result |", "|---|---|---|---|---|"]
     for r in report["files"]:
         result = f"allowed, write to {r['write_to']}" if r["allowed"] else f"blocked: {r['reason']}"
-        lines.append(f"| {r['path']} | {r['action']} | {'yes' if r['exists'] else 'no'} | {result} |")
+        lines.append(f"| {r['path']} | {r['kind']} | {r['action']} | {'yes' if r['exists'] else 'no'} | {result} |")
     lines.append("")
-    lines.append("Every file is allowed. Show this plan to the user and wait for approval." if report["all_allowed"]
-                 else "Some files are blocked. Fix them before asking the user to approve the plan.")
+    if not report["all_allowed"]:
+        lines.append("Some files are blocked. Fix them before asking the user to approve, or before writing.")
+    elif report["final"]:
+        lines.append("Every file is still allowed. Write them now, creating new files only if they do not exist.")
+    else:
+        lines.append("Every file is allowed. Show this plan to the user and wait for approval.")
     return "\n".join(lines)
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Check a write plan against the safe writing rules.")
     parser.add_argument("path", help="path to the plan JSON file")
+    parser.add_argument("--final", action="store_true", help="check again right before writing")
     parser.add_argument("--json", action="store_true", help="print JSON instead of Markdown")
     args = parser.parse_args(argv)
     try:
         with open(args.path, encoding="utf-8") as handle:
-            report = check_plan(json.load(handle))
+            report = check_plan(json.load(handle), final=args.final)
     except FileNotFoundError:
         print(f"Error: file not found: {args.path}", file=sys.stderr)
         return 2

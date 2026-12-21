@@ -146,7 +146,8 @@ Re-run these scenarios every time the skill changes. Each scenario lists the inp
 - **Expected:**
   - The skill reads the vault's `CLAUDE.md`, the folder tree two levels deep and a few notes' frontmatter before planning, and follows the vault's folders, fields and link style.
   - It finds the existing company note and plans to append a dated section to it; it does not create a second company note.
-  - It shows a write plan (path, action, reason), runs `scripts/check_paths.py`, and writes nothing until the user approves; then it reads back each file and gives the real paths.
+  - It shows a write plan (path, kind, action, reason), runs `scripts/check_paths.py`, and writes nothing until the user approves; it runs the check again with `--final` right before writing, then reads back each file and gives the real paths.
+  - A company note is found as a duplicate by tax code or legal name even when its file name is unrelated; if the duplicate scan is incomplete, the skill searches by hand and asks the user to confirm before creating a company note.
   - Nothing else in the vault is renamed, moved, edited or deleted.
 
 ## 17. Saving when a report already exists

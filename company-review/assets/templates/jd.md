@@ -1,4 +1,5 @@
 ---
+kind: jd
 application_id: <YYYY-MM-DD>-<company-slug>-<role-slug>
 source_url: <link, or "provided by the user">
 captured: <YYYY-MM-DD>

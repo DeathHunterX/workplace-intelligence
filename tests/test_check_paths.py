@@ -7,6 +7,7 @@ import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from io import StringIO
+from unittest import mock
 
 # Keep __pycache__ out of the skill folder, which users zip and upload.
 sys.dont_write_bytecode = True
@@ -18,6 +19,13 @@ sys.path.insert(0, os.path.dirname(SCRIPT))
 import check_paths
 
 COMPANY_DIR = "companies/0000000000-example-co"
+COMPANY_NOTE = "---\ncompany_id: 0000000000\nlegal_name: Example Technology Co., Ltd\ntags: [company]\n---\nnotes"
+
+
+def f(path, action="create", kind="other", **extra):
+    item = {"path": path, "action": action, "kind": kind}
+    item.update(extra)
+    return item
 
 
 def write(root, rel, text):
@@ -29,28 +37,32 @@ def write(root, rel, text):
 
 
 def snapshot(root):
-    """Return {relative path: content} for every file under root."""
+    """Return {relative path: content or link target} for every entry under root."""
     result = {}
-    for folder, _dirs, files in os.walk(root):
-        for name in files:
+    for folder, dirs, files in os.walk(root):
+        for name in files + dirs:
             path = os.path.join(folder, name)
-            with open(path, encoding="utf-8") as handle:
-                result[os.path.relpath(path, root)] = handle.read()
+            rel = os.path.relpath(path, root)
+            if os.path.islink(path):
+                result[rel] = "link -> " + os.readlink(path)
+            elif os.path.isfile(path):
+                with open(path, encoding="utf-8") as handle:
+                    result[rel] = handle.read()
     return result
 
 
 class VaultTestCase(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
-        self.root = self.tmp.name
+        self.root = os.path.realpath(self.tmp.name)
 
     def tearDown(self):
         self.tmp.cleanup()
 
-    def check(self, files, **extra):
+    def check(self, files, final=False, **extra):
         plan = {"root": self.root, "files": files}
         plan.update(extra)
-        return check_paths.check_plan(plan)
+        return check_paths.check_plan(plan, final=final)
 
     def entry(self, report, index=0):
         return report["files"][index]
@@ -58,122 +70,252 @@ class VaultTestCase(unittest.TestCase):
 
 class PathRulesTest(VaultTestCase):
     def test_plain_relative_path_is_allowed(self):
-        report = self.check([{"path": f"{COMPANY_DIR}/company.md", "action": "create"}])
+        report = self.check([f(f"{COMPANY_DIR}/evidence-log.md", "append", "evidence_log")])
         self.assertTrue(report["all_allowed"])
-        self.assertEqual(self.entry(report)["write_to"], f"{COMPANY_DIR}/company.md")
 
     def test_dot_dot_is_blocked(self):
-        report = self.check([{"path": "../outside.md", "action": "create"}])
-        self.assertFalse(report["all_allowed"])
-        self.assertIn("..", self.entry(report)["reason"])
+        self.assertIn("..", self.entry(self.check([f("../outside.md")]))["reason"])
 
     def test_absolute_path_is_blocked(self):
-        report = self.check([{"path": "/etc/passwd", "action": "append"}])
-        self.assertIn("absolute", self.entry(report)["reason"])
+        self.assertIn("absolute", self.entry(self.check([f("/etc/hosts", "append")]))["reason"])
 
     def test_windows_path_is_blocked(self):
-        for raw in ("C:/Users/me/vault/a.md", "C:\\\\Users\\\\me\\\\vault\\\\a.md", "notes\\\\a.md"):
-            report = self.check([{"path": raw, "action": "create"}])
-            self.assertIn("Windows", self.entry(report)["reason"])
+        for raw in ("C:/Users/me/vault/a.md", "C:\\Users\\me\\vault\\a.md", "notes\\a.md"):
+            self.assertIn("Windows", self.entry(self.check([f(raw)]))["reason"])
 
     def test_symlink_out_of_root_is_blocked(self):
         with tempfile.TemporaryDirectory() as outside:
             os.symlink(outside, os.path.join(self.root, "escape"))
-            report = self.check([{"path": "escape/note.md", "action": "create"}])
-            self.assertIn("symlink", self.entry(report)["reason"])
+            self.assertIn("outside", self.entry(self.check([f("escape/note.md")]))["reason"])
+
+    def test_symlink_inside_root_is_blocked_too(self):
+        os.makedirs(os.path.join(self.root, "real"))
+        os.symlink(os.path.join(self.root, "real"), os.path.join(self.root, "alias"))
+        self.assertIn("symlink", self.entry(self.check([f("alias/note.md")]))["reason"])
+
+    def test_dangling_symlink_counts_as_existing(self):
+        os.symlink(os.path.join(self.root, "missing.md"), os.path.join(self.root, "note.md"))
+        report = self.check([f("note.md")])
+        self.assertFalse(report["all_allowed"])
+        self.assertTrue(self.entry(report)["exists"] or "symlink" in self.entry(report)["reason"])
+
+    def test_dangling_symlink_pointing_outside_is_blocked(self):
+        os.symlink("/nonexistent-outside/target.md", os.path.join(self.root, "note.md"))
+        self.assertIn("outside", self.entry(self.check([f("note.md")]))["reason"])
+
+    def test_append_to_a_symlinked_file_is_blocked(self):
+        write(self.root, "real.md", "text")
+        os.symlink(os.path.join(self.root, "real.md"), os.path.join(self.root, "link.md"))
+        self.assertIn("symlink", self.entry(self.check([f("link.md", "append")]))["reason"])
 
     def test_overwrite_and_delete_are_not_actions(self):
         for action in ("overwrite", "delete", "replace"):
             with self.assertRaises(check_paths.InputError):
-                self.check([{"path": "a.md", "action": action}])
+                self.check([f("a.md", action)])
+
+    def test_kind_is_required(self):
+        with self.assertRaises(check_paths.InputError):
+            self.check([{"path": "a.md", "action": "create"}])
 
     def test_missing_root_is_an_input_error(self):
         with self.assertRaises(check_paths.InputError):
-            check_paths.check_plan({"root": os.path.join(self.root, "nope"), "files": [{"path": "a.md", "action": "create"}]})
+            check_paths.check_plan({"root": os.path.join(self.root, "nope"), "files": [f("a.md")]})
 
 
 class NoOverwriteTest(VaultTestCase):
     def test_existing_report_is_never_overwritten(self):
         write(self.root, f"{COMPANY_DIR}/assessments/2026-12-21.md", "old report")
-        report = self.check([{"path": f"{COMPANY_DIR}/assessments/2026-12-21.md", "action": "create"}])
-        self.assertFalse(report["all_allowed"])
-        self.assertIn("never overwritten", self.entry(report)["reason"])
-        self.assertIn("2026-12-21-2.md", self.entry(report)["reason"])
+        entry = self.entry(self.check([f(f"{COMPANY_DIR}/assessments/2026-12-21.md", "create", "assessment")]))
+        self.assertIn("never overwritten", entry["reason"])
+        self.assertIn("2026-12-21-2.md", entry["reason"])
 
     def test_new_version_takes_the_next_free_dated_name(self):
         write(self.root, f"{COMPANY_DIR}/assessments/2026-12-21.md", "first")
         write(self.root, f"{COMPANY_DIR}/assessments/2026-12-21-2.md", "second")
-        report = self.check([{"path": f"{COMPANY_DIR}/assessments/2026-12-21.md", "action": "new_version"}])
-        self.assertEqual(self.entry(report)["write_to"], f"{COMPANY_DIR}/assessments/2026-12-21-3.md")
+        entry = self.entry(self.check([f(f"{COMPANY_DIR}/assessments/2026-12-21.md", "new_version", "assessment")]))
+        self.assertEqual(entry["write_to"], f"{COMPANY_DIR}/assessments/2026-12-21-3.md")
+
+    def test_new_version_skips_a_dangling_symlink_name(self):
+        folder = os.path.join(self.root, "a")
+        os.makedirs(folder)
+        os.symlink(os.path.join(folder, "gone.md"), os.path.join(folder, "2026-12-21.md"))
+        entry = self.entry(self.check([f("a/2026-12-21.md", "new_version", "assessment")]))
+        self.assertEqual(entry["write_to"], "a/2026-12-21-2.md")
 
     def test_new_cv_version_never_reuses_a_number(self):
         write(self.root, "cv/cv-v1.md", "v1")
         write(self.root, "cv/cv-v2.md", "v2")
-        report = self.check([{"path": "cv/cv-v1.md", "action": "new_version"}])
-        self.assertEqual(self.entry(report)["write_to"], "cv/cv-v3.md")
-
-    def test_first_cv_version(self):
-        report = self.check([{"path": "cv/cv-v1.md", "action": "new_version"}])
-        self.assertEqual(self.entry(report)["write_to"], "cv/cv-v1.md")
+        entry = self.entry(self.check([f("cv/cv-v1.md", "new_version", "cv", cv_consent=True)]))
+        self.assertEqual(entry["write_to"], "cv/cv-v3.md")
 
     def test_new_version_needs_a_versioned_name(self):
-        report = self.check([{"path": "notes/report.md", "action": "new_version"}])
-        self.assertFalse(report["all_allowed"])
+        self.assertFalse(self.check([f("notes/report.md", "new_version", "report")])["all_allowed"])
 
     def test_append_to_existing_evidence_log_is_allowed(self):
         write(self.root, f"{COMPANY_DIR}/evidence-log.md", "| 1 | ... |")
-        report = self.check([{"path": f"{COMPANY_DIR}/evidence-log.md", "action": "append"}])
+        report = self.check([f(f"{COMPANY_DIR}/evidence-log.md", "append", "evidence_log")])
         self.assertTrue(report["all_allowed"])
         self.assertTrue(self.entry(report)["exists"])
 
     def test_same_file_twice_in_one_plan_is_blocked(self):
-        report = self.check([
-            {"path": "a/2026-12-21.md", "action": "create"},
-            {"path": "a/2026-12-21.md", "action": "append"},
-        ])
+        report = self.check([f("a/2026-12-21.md"), f("a/2026-12-21.md", "append")])
         self.assertFalse(self.entry(report, 1)["allowed"])
 
 
-class ExistingVaultTest(VaultTestCase):
+class CvConsentTest(VaultTestCase):
+    def test_cv_without_consent_is_blocked(self):
+        entry = self.entry(self.check([f("cv/cv-v1.md", "new_version", "cv")]))
+        self.assertIn("explicitly agrees", entry["reason"])
+
+    def test_cv_with_consent_false_is_blocked(self):
+        self.assertFalse(self.check([f("cv/cv-v1.md", "new_version", "cv", cv_consent=False)])["all_allowed"])
+
+    def test_cv_with_consent_is_allowed(self):
+        entry = self.entry(self.check([f("cv/cv-v1.md", "new_version", "cv", cv_consent=True)]))
+        self.assertEqual(entry["write_to"], "cv/cv-v1.md")
+
+
+class CompanyDuplicateTest(VaultTestCase):
     def setUp(self):
         super().setUp()
         write(self.root, "CLAUDE.md", "Company notes live in Work/Companies. Use wikilinks.")
         write(self.root, ".obsidian/app.json", "{}")
-        write(self.root, "Work/Companies/Example Co.md",
-              "---\ncompany_id: 0000000000\nlegal_name: Example Technology Co., Ltd\ntags: [company]\n---\nnotes")
+        write(self.root, "Work/Companies/Example Co.md", COMPANY_NOTE)
         write(self.root, "Work/Companies/Example Co - assessment.md",
               "---\ncompany_id: 0000000000\ntags: [assessment]\n---\nold")
 
-    def test_duplicate_company_note_is_blocked_by_tax_code(self):
-        report = self.check([{"path": f"{COMPANY_DIR}/company.md", "action": "create"}], company_id="0000000000")
-        self.assertFalse(report["all_allowed"])
-        self.assertIn("Work/Companies/Example Co.md", self.entry(report)["reason"])
+    def test_duplicate_by_tax_code_whatever_the_file_name(self):
+        for name in (f"{COMPANY_DIR}/company.md", "Notes/Anything.md", "Work/Companies/Other name.md"):
+            report = self.check([f(name, "create", "company")], company_id="0000000000")
+            self.assertIn("Work/Companies/Example Co.md", self.entry(report)["reason"], name)
 
-    def test_duplicate_company_note_is_found_by_legal_name(self):
-        report = self.check([{"path": f"{COMPANY_DIR}/company.md", "action": "create"}],
-                            legal_name="example technology co., ltd")
+    def test_duplicate_by_legal_name(self):
+        report = self.check([f("Notes/Example.md", "create", "company")], legal_name="  example technology   co., ltd ")
         self.assertEqual(report["existing_company_notes"], ["Work/Companies/Example Co.md"])
+        self.assertFalse(report["all_allowed"])
+
+    def test_company_kind_needs_an_identity(self):
+        entry = self.entry(self.check([f("Notes/New Co.md", "create", "company")]))
+        self.assertIn("company_id or legal_name", entry["reason"])
 
     def test_assessment_notes_are_not_mistaken_for_company_notes(self):
-        report = self.check([{"path": "Work/Companies/2026-12-21.md", "action": "new_version"}],
-                            company_id="0000000000")
+        report = self.check([f("Work/Companies/2026-12-21.md", "new_version", "assessment")], company_id="0000000000")
         self.assertEqual(report["existing_company_notes"], ["Work/Companies/Example Co.md"])
         self.assertTrue(report["all_allowed"])
 
-    def test_updating_the_existing_company_note_is_allowed(self):
-        report = self.check([{"path": "Work/Companies/Example Co.md", "action": "append"}], company_id="0000000000")
+    def test_note_without_tags_is_still_found_by_tax_code(self):
+        write(self.root, "Inbox/untagged.md", "---\ncompany_id: 1111111111\n---\nbody")
+        report = self.check([f("Notes/X.md", "create", "company")], company_id="1111111111")
+        self.assertEqual(report["existing_company_notes"], ["Inbox/untagged.md"])
+
+    def test_appending_to_the_existing_company_note_is_allowed(self):
+        report = self.check([f("Work/Companies/Example Co.md", "append", "company")], company_id="0000000000")
         self.assertTrue(report["all_allowed"])
+
+    def test_appending_company_data_to_another_note_is_blocked(self):
+        write(self.root, "Notes/Second.md", "plain note")
+        report = self.check([f("Notes/Second.md", "append", "company")], company_id="0000000000")
+        self.assertFalse(report["all_allowed"])
+
+    def test_non_company_kind_ignores_duplicates(self):
+        report = self.check([f("Notes/Example jd.md", "create", "jd")], company_id="0000000000")
+        self.assertTrue(report["all_allowed"])
+
+
+class IncompleteScanTest(VaultTestCase):
+    def test_scan_over_the_limit_blocks_new_company_note(self):
+        for i in range(4):
+            write(self.root, f"notes/n{i}.md", "plain")
+        with mock.patch.object(check_paths, "MAX_SCAN_FILES", 3):
+            report = self.check([f("Notes/New Co.md", "create", "company")], company_id="2222222222")
+        self.assertTrue(report["scan_problems"])
+        self.assertIn("incomplete", self.entry(report)["reason"])
+
+    def test_unreadable_note_blocks_new_company_note(self):
+        path = os.path.join(self.root, "bad.md")
+        with open(path, "wb") as handle:
+            handle.write(b"---\ncompany_id: \xff\xfe\n---\n")
+        report = self.check([f("Notes/New Co.md", "create", "company")], company_id="2222222222")
+        self.assertIn("could not read bad.md", report["scan_problems"])
+        self.assertFalse(report["all_allowed"])
+
+    def test_symlinked_folder_makes_the_scan_incomplete(self):
+        with tempfile.TemporaryDirectory() as outside:
+            os.symlink(outside, os.path.join(self.root, "linked"))
+            report = self.check([f("Notes/New Co.md", "create", "company")], company_id="2222222222")
+        self.assertIn("did not scan symlinked folder linked", report["scan_problems"])
+        self.assertFalse(report["all_allowed"])
+
+    def test_incomplete_scan_does_not_block_other_kinds(self):
+        with mock.patch.object(check_paths, "MAX_SCAN_FILES", 0):
+            write(self.root, "x.md", "plain")
+            report = self.check([f("a/2026-12-21.md", "new_version", "assessment")], company_id="2222222222")
+        self.assertTrue(report["all_allowed"])
+
+    def test_user_confirmed_manual_check_lifts_the_incomplete_scan_block(self):
+        with mock.patch.object(check_paths, "MAX_SCAN_FILES", 0):
+            write(self.root, "x.md", "plain")
+            report = self.check([f("Notes/New Co.md", "create", "company")], company_id="2222222222",
+                                manual_duplicate_check="confirmed_by_user")
+        self.assertTrue(report["all_allowed"])
+
+    def test_manual_check_never_lifts_a_found_duplicate(self):
+        write(self.root, "Work/Example Co.md", COMPANY_NOTE)
+        report = self.check([f("Notes/New.md", "create", "company")], company_id="0000000000",
+                            manual_duplicate_check="confirmed_by_user")
+        self.assertFalse(report["all_allowed"])
+
+    def test_manual_check_takes_only_one_value(self):
+        with self.assertRaises(check_paths.InputError):
+            self.check([f("a.md")], manual_duplicate_check=True)
+
+    def test_complete_scan_allows_a_new_company_note(self):
+        report = self.check([f("Notes/New Co.md", "create", "company")], company_id="2222222222")
+        self.assertEqual(report["scan_problems"], [])
+        self.assertTrue(report["all_allowed"])
+
+
+class FinalCheckTest(VaultTestCase):
+    def test_final_check_passes_when_nothing_changed(self):
+        first = self.check([f("a/2026-12-21.md", "new_version", "assessment")])
+        write_to = self.entry(first)["write_to"]
+        final = self.check([f("a/2026-12-21.md", "new_version", "assessment", write_to=write_to)], final=True)
+        self.assertTrue(final["all_allowed"])
+
+    def test_file_created_after_the_first_check_is_caught(self):
+        first = self.check([f("a/2026-12-21.md", "new_version", "assessment")])
+        write_to = self.entry(first)["write_to"]
+        write(self.root, write_to, "someone else wrote this")
+        final = self.check([f("a/2026-12-21.md", "new_version", "assessment", write_to=write_to)], final=True)
+        self.assertIn("already exists", self.entry(final)["reason"])
+
+    def test_symlink_planted_after_the_first_check_is_caught(self):
+        self.assertTrue(self.check([f("b/new.md")])["all_allowed"])
+        with tempfile.TemporaryDirectory() as outside:
+            os.symlink(outside, os.path.join(self.root, "b"))
+            final = self.check([f("b/new.md")], final=True)
+        self.assertFalse(final["all_allowed"])
+
+    def test_final_needs_write_to_for_new_versions(self):
+        with self.assertRaises(check_paths.InputError):
+            self.check([f("a/2026-12-21.md", "new_version", "assessment")], final=True)
+
+    def test_final_write_to_must_stay_inside_the_folder(self):
+        final = self.check([f("a/2026-12-21.md", "new_version", "assessment", write_to="../2026-12-21.md")], final=True)
+        self.assertIn("..", self.entry(final)["reason"])
 
 
 class ReadOnlyTest(VaultTestCase):
     def test_checking_a_plan_changes_nothing_in_the_vault(self):
-        write(self.root, "Work/Companies/Example Co.md", "---\ncompany_id: 0000000000\n---\nnotes")
+        write(self.root, "Work/Companies/Example Co.md", COMPANY_NOTE)
         write(self.root, f"{COMPANY_DIR}/assessments/2026-12-21.md", "old")
+        os.symlink(os.path.join(self.root, "gone.md"), os.path.join(self.root, "dangling.md"))
         before = snapshot(self.root)
         self.check([
-            {"path": f"{COMPANY_DIR}/assessments/2026-12-21.md", "action": "create"},
-            {"path": f"{COMPANY_DIR}/evidence-log.md", "action": "append"},
-            {"path": "../escape.md", "action": "create"},
+            f(f"{COMPANY_DIR}/assessments/2026-12-21.md", "create", "assessment"),
+            f(f"{COMPANY_DIR}/evidence-log.md", "append", "evidence_log"),
+            f("Notes/dup.md", "create", "company"),
+            f("../escape.md"),
         ], company_id="0000000000")
         self.assertEqual(snapshot(self.root), before)
 
@@ -181,47 +323,61 @@ class ReadOnlyTest(VaultTestCase):
         with open(SCRIPT, encoding="utf-8") as handle:
             source = handle.read()
         for banned in ("import urllib", "import http", "import socket", "import shutil", "import subprocess",
-                       "os.remove", "os.unlink", "os.rename", "os.replace", "os.makedirs", "os.mkdir", "rmtree"):
+                       "os.remove", "os.unlink", "os.rename", "os.replace", "os.makedirs", "os.mkdir",
+                       "os.symlink", "rmtree", ".write("):
             self.assertNotIn(banned, source)
         self.assertNotRegex(source, r"open\([^)]*['\"][wax]b?\+?['\"]")
 
 
-class SampleVaultWriteTest(VaultTestCase):
-    """Follow the storage rules end to end in a temporary sample vault."""
+class SimulatedWriterTest(VaultTestCase):
+    """Simulated writes, for testing the checker only.
 
-    def apply(self, report, contents):
-        # Stand-in for Claude writing an approved plan: create or append only.
-        for entry in report["files"]:
-            self.assertTrue(entry["allowed"])
-            path = os.path.join(report["root"], *entry["write_to"].split("/"))
+    The skill ships no writer script: Claude writes files itself after the user
+    approves the plan. This stand-in follows the same rules (create only if the
+    file does not exist, append, never overwrite) so the checker's answers can
+    be exercised end to end in a temporary sample vault.
+    """
+
+    def simulate(self, files, contents, **extra):
+        first = self.check(files, **extra)
+        self.assertTrue(first["all_allowed"], first)
+        final_files = [dict(item, write_to=entry["write_to"]) for item, entry in zip(files, first["files"])]
+        final = self.check(final_files, final=True, **extra)
+        self.assertTrue(final["all_allowed"], final)
+        for entry in final["files"]:
+            path = os.path.join(self.root, *entry["write_to"].split("/"))
             os.makedirs(os.path.dirname(path), exist_ok=True)
-            mode = "a" if entry["action"] == "append" else "x"
+            mode = "a" if entry["action"] == "append" else "x"  # "x" fails if the file appeared meanwhile
             with open(path, mode, encoding="utf-8") as handle:
                 handle.write(contents[entry["path"]])
+        return final
 
     def test_second_review_adds_files_and_keeps_the_first(self):
         plan = [
-            {"path": f"{COMPANY_DIR}/company.md", "action": "create"},
-            {"path": f"{COMPANY_DIR}/evidence-log.md", "action": "append"},
-            {"path": f"{COMPANY_DIR}/assessments/2026-12-21.md", "action": "new_version"},
+            f(f"{COMPANY_DIR}/company.md", "create", "company"),
+            f(f"{COMPANY_DIR}/evidence-log.md", "append", "evidence_log"),
+            f(f"{COMPANY_DIR}/assessments/2026-12-21.md", "new_version", "assessment"),
         ]
-        first = {p["path"]: f"first {p['path']}\n" for p in plan}
-        self.apply(self.check(plan, company_id="0000000000"), first)
+        self.simulate(plan, {p["path"]: f"first {p['path']}\n" for p in plan}, company_id="0000000000")
         after_first = snapshot(self.root)
-
-        second_plan = [
-            {"path": f"{COMPANY_DIR}/company.md", "action": "append"},
-            {"path": f"{COMPANY_DIR}/evidence-log.md", "action": "append"},
-            {"path": f"{COMPANY_DIR}/assessments/2026-12-21.md", "action": "new_version"},
+        second = [
+            f(f"{COMPANY_DIR}/company.md", "append", "company"),
+            f(f"{COMPANY_DIR}/evidence-log.md", "append", "evidence_log"),
+            f(f"{COMPANY_DIR}/assessments/2026-12-21.md", "new_version", "assessment"),
         ]
-        report = self.check(second_plan, company_id="0000000000")
-        self.assertEqual(report["files"][2]["write_to"], f"{COMPANY_DIR}/assessments/2026-12-21-2.md")
-        self.apply(report, {p["path"]: f"second {p['path']}\n" for p in second_plan})
-
+        final = self.simulate(second, {p["path"]: f"second {p['path']}\n" for p in second}, company_id="0000000000")
+        self.assertEqual(final["files"][2]["write_to"], f"{COMPANY_DIR}/assessments/2026-12-21-2.md")
         after_second = snapshot(self.root)
         for path, text in after_first.items():
-            self.assertTrue(after_second[path].startswith(text), path)
-        self.assertEqual(len(after_second), len(after_first) + 1)
+            if os.path.isfile(os.path.join(self.root, path)):
+                self.assertTrue(after_second[path].startswith(text), path)
+
+    def test_second_company_note_cannot_be_created(self):
+        plan = [f(f"{COMPANY_DIR}/company.md", "create", "company")]
+        # The written note carries the template's frontmatter, which the duplicate scan reads.
+        self.simulate(plan, {plan[0]["path"]: COMPANY_NOTE}, company_id="0000000000")
+        report = self.check([f("Other/Example.md", "create", "company")], company_id="0000000000")
+        self.assertFalse(report["all_allowed"])
 
 
 class CliTest(VaultTestCase):
@@ -235,12 +391,17 @@ class CliTest(VaultTestCase):
         return code, out.getvalue(), err.getvalue()
 
     def test_allowed_plan_exits_0(self):
-        code, out, _ = self.run_cli({"root": self.root, "files": [{"path": "a/company.md", "action": "create"}]})
+        code, out, _ = self.run_cli({"root": self.root, "files": [f("a/note.md")]})
         self.assertEqual(code, 0)
         self.assertIn("wait for approval", out)
 
+    def test_final_mode_says_write_now(self):
+        code, out, _ = self.run_cli({"root": self.root, "files": [f("a/note.md")]}, "--final")
+        self.assertEqual(code, 0)
+        self.assertIn("Final check", out)
+
     def test_blocked_plan_exits_1(self):
-        code, out, _ = self.run_cli({"root": self.root, "files": [{"path": "../a.md", "action": "create"}]}, "--json")
+        code, out, _ = self.run_cli({"root": self.root, "files": [f("../a.md")]}, "--json")
         self.assertEqual(code, 1)
         self.assertFalse(json.loads(out)["all_allowed"])
 

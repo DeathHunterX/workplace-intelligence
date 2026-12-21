@@ -1,4 +1,5 @@
 ---
+kind: evidence_log
 company_id: <tax code>
 tags: [evidence-log]
 ---

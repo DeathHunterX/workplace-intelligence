@@ -1,4 +1,5 @@
 ---
+kind: cv
 cv_version: <cv-v1, cv-v2 ...>
 created: <YYYY-MM-DD>
 used_for: [<application_id>]

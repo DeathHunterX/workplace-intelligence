@@ -1,4 +1,5 @@
 ---
+kind: application
 application_id: <YYYY-MM-DD>-<company-slug>-<role-slug>
 company_id: <tax code>
 role: <position and level>

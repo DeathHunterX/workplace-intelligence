@@ -1,4 +1,5 @@
 ---
+kind: company
 company_id: <tax code>
 legal_name: <legal entity name>
 brand: <brand name>
