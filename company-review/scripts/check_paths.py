@@ -13,9 +13,17 @@ Usage:
 Plan example. "company_id" and "legal_name" identify the company for the
 duplicate check; "cv_consent" must be true for a CV; "write_to" is the exact
 file the first check proposed for a new version (needed with --final);
-"manual_duplicate_check": "confirmed_by_user" is set only after an incomplete
-scan, once the existing notes were searched by hand and the user confirmed
-there is no note for this company:
+"manual_duplicate_check" is added only after an incomplete scan, once the
+notes were searched by hand and the user confirmed there is no note for this
+company. It copies the company, folder and plan fingerprint from that check's
+report, so it is valid only for that company, that folder and that exact plan;
+any change needs a new confirmation:
+
+  "manual_duplicate_check": {"confirmed_by_user": true, "company_id": "0000000000",
+    "legal_name": "Example Technology Co., Ltd", "root": "/real/path/of/folder",
+    "plan_fingerprint": "<from the report>"}
+
+Plan:
 
 {
   "root": "/path/to/vault-or-job-review-folder",
@@ -42,6 +50,7 @@ Exit code: 0 when every file is allowed, 1 when any file is blocked, 2 on input 
 """
 
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -75,8 +84,14 @@ def load_plan(data, final):
     for key in ("company_id", "legal_name"):
         if key in data and not isinstance(data[key], str):
             raise InputError(f"{key}: expected text")
-    if data.get("manual_duplicate_check", "confirmed_by_user") != "confirmed_by_user":
-        raise InputError("manual_duplicate_check: the only value is 'confirmed_by_user'")
+    manual = data.get("manual_duplicate_check")
+    if manual is not None:
+        if not isinstance(manual, dict) or manual.get("confirmed_by_user") is not True:
+            raise InputError("manual_duplicate_check: expected an object with confirmed_by_user: true, "
+                             "company_id, legal_name, root and plan_fingerprint")
+        for key in ("company_id", "legal_name", "root", "plan_fingerprint"):
+            if key in manual and not isinstance(manual[key], str):
+                raise InputError(f"manual_duplicate_check.{key}: expected text")
     for i, item in enumerate(files):
         where = f"files[{i}]"
         if not isinstance(item, dict) or not isinstance(item.get("path"), str):
@@ -209,7 +224,40 @@ def find_company_notes(root_real, company_id, legal_name):
     return matches, problems
 
 
-def _check_entry(item, root_real, plan, notes, problems, final, seen):
+def plan_fingerprint(root_real, plan):
+    """Return a fingerprint of the folder, the company and the planned files.
+
+    write_to and the confirmation itself are left out, so the first check and
+    --final give the same fingerprint for the same plan.
+    """
+    files = sorted((item["path"], item["kind"], item["action"]) for item in plan["files"])
+    payload = {
+        "root": root_real,
+        "company_id": (plan.get("company_id") or "").strip(),
+        "legal_name": _norm(plan.get("legal_name")),
+        "files": files,
+    }
+    text = json.dumps(payload, ensure_ascii=False, sort_keys=True)
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def confirmation_problem(manual, root_real, plan, fingerprint):
+    """Return why a manual confirmation does not cover this check, or None."""
+    if manual is None:
+        return "no confirmation"
+    checks = (
+        ("company_id", (manual.get("company_id") or "").strip(), (plan.get("company_id") or "").strip(), "tax code"),
+        ("legal_name", _norm(manual.get("legal_name")), _norm(plan.get("legal_name")), "legal name"),
+        ("root", manual.get("root") or "", root_real, "folder"),
+        ("plan_fingerprint", manual.get("plan_fingerprint") or "", fingerprint, "write plan"),
+    )
+    changed = [label for _key, given, current, label in checks if given != current]
+    if changed:
+        return "the confirmation was for a different " + ", ".join(changed) + "; ask the user again"
+    return None
+
+
+def _check_entry(item, root_real, plan, notes, problems, final, seen, confirmation):
     raw, action, kind = item["path"], item["action"], item["kind"]
     entry = {"path": raw, "kind": kind, "action": action, "allowed": False, "exists": False,
              "write_to": None, "reason": None}
@@ -267,11 +315,13 @@ def _check_entry(item, root_real, plan, notes, problems, final, seen):
         if others:
             entry["reason"] = "a note for this company already exists: " + ", ".join(others) + "; update it instead"
             return entry
-        confirmed = plan.get("manual_duplicate_check") == "confirmed_by_user"
-        if problems and not confirmed and not (action == "append" and write_to in notes):
-            entry["reason"] = ("the duplicate scan is incomplete (" + "; ".join(problems[:3])
-                               + "); search the notes by hand and ask the user to confirm there is no note for"
-                               " this company before creating one")
+        if problems and confirmation is not None and not (action == "append" and write_to in notes):
+            reason = ("the duplicate scan is incomplete (" + "; ".join(problems[:3])
+                      + "); search the notes by hand and ask the user to confirm there is no note for"
+                      " this company before creating one")
+            if confirmation != "no confirmation":
+                reason += " (" + confirmation + ")"
+            entry["reason"] = reason
             return entry
     entry["write_to"], entry["allowed"] = write_to, True
     seen.add(write_to)
@@ -286,12 +336,17 @@ def check_plan(data, final=False):
     root_real = os.path.realpath(root)
     notes, problems = find_company_notes(root_real, plan.get("company_id"), plan.get("legal_name"))
     seen = set()
-    results = [_check_entry(item, root_real, plan, notes, problems, final, seen) for item in plan["files"]]
+    fingerprint = plan_fingerprint(root_real, plan)
+    confirmation = confirmation_problem(plan.get("manual_duplicate_check"), root_real, plan, fingerprint)
+    results = [_check_entry(item, root_real, plan, notes, problems, final, seen, confirmation)
+               for item in plan["files"]]
     return {
         "root": root_real,
         "final": final,
         "existing_company_notes": notes,
         "scan_problems": problems,
+        "plan_fingerprint": fingerprint,
+        "manual_confirmation_valid": confirmation is None,
         "files": results,
         "all_allowed": all(r["allowed"] for r in results),
     }
@@ -304,6 +359,8 @@ def render(report):
         lines.append("- Existing notes for this company: " + ", ".join(report["existing_company_notes"]))
     for problem in report["scan_problems"]:
         lines.append(f"- Duplicate scan incomplete: {problem}")
+    if report["scan_problems"]:
+        lines.append(f"- Plan fingerprint (for a manual confirmation of this exact plan): {report['plan_fingerprint']}")
     lines += ["", "| Path | Kind | Action | Exists | Result |", "|---|---|---|---|---|"]
     for r in report["files"]:
         result = f"allowed, write to {r['write_to']}" if r["allowed"] else f"blocked: {r['reason']}"

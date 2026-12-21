@@ -252,22 +252,109 @@ class IncompleteScanTest(VaultTestCase):
             report = self.check([f("a/2026-12-21.md", "new_version", "assessment")], company_id="2222222222")
         self.assertTrue(report["all_allowed"])
 
-    def test_user_confirmed_manual_check_lifts_the_incomplete_scan_block(self):
-        with mock.patch.object(check_paths, "MAX_SCAN_FILES", 0):
-            write(self.root, "x.md", "plain")
-            report = self.check([f("Notes/New Co.md", "create", "company")], company_id="2222222222",
-                                manual_duplicate_check="confirmed_by_user")
+    def incomplete(self):
+        write(self.root, "x.md", "plain")
+        return mock.patch.object(check_paths, "MAX_SCAN_FILES", 0)
+
+    def confirm(self, files, company_id="2222222222", legal_name="New Co Ltd", **overrides):
+        """Build a confirmation from a first check, as Claude would after the user's yes."""
+        first = self.check(files, company_id=company_id, legal_name=legal_name)
+        manual = {"confirmed_by_user": True, "company_id": company_id, "legal_name": legal_name,
+                  "root": first["root"], "plan_fingerprint": first["plan_fingerprint"]}
+        manual.update(overrides)
+        return manual
+
+    def test_confirmation_for_this_company_folder_and_plan_lifts_the_block(self):
+        files = [f("Notes/New Co.md", "create", "company")]
+        with self.incomplete():
+            manual = self.confirm(files)
+            report = self.check(files, company_id="2222222222", legal_name="New Co Ltd", manual_duplicate_check=manual)
+        self.assertTrue(report["manual_confirmation_valid"])
         self.assertTrue(report["all_allowed"])
+
+    def test_confirmation_still_valid_in_final_check(self):
+        files = [f("Notes/New Co.md", "create", "company"), f("a/2026-12-21.md", "new_version", "assessment")]
+        with self.incomplete():
+            manual = self.confirm(files)
+            first = self.check(files, company_id="2222222222", legal_name="New Co Ltd", manual_duplicate_check=manual)
+            final_files = [dict(item, write_to=e["write_to"]) for item, e in zip(files, first["files"])]
+            final = self.check(final_files, final=True, company_id="2222222222", legal_name="New Co Ltd",
+                               manual_duplicate_check=manual)
+        self.assertTrue(final["all_allowed"])
+
+    def test_confirmation_for_another_tax_code_is_not_reused(self):
+        files = [f("Notes/New Co.md", "create", "company")]
+        with self.incomplete():
+            manual = self.confirm(files)
+            report = self.check(files, company_id="3333333333", legal_name="New Co Ltd", manual_duplicate_check=manual)
+        self.assertFalse(report["all_allowed"])
+        self.assertIn("different tax code", self.entry(report)["reason"])
+
+    def test_confirmation_for_another_legal_name_is_not_reused(self):
+        files = [f("Notes/New Co.md", "create", "company")]
+        with self.incomplete():
+            manual = self.confirm(files)
+            report = self.check(files, company_id="2222222222", legal_name="Other Co Ltd", manual_duplicate_check=manual)
+        self.assertIn("different legal name", self.entry(report)["reason"])
+
+    def test_confirmation_for_another_folder_is_not_reused(self):
+        files = [f("Notes/New Co.md", "create", "company")]
+        with self.incomplete():
+            manual = self.confirm(files)
+        with tempfile.TemporaryDirectory() as other:
+            write(other, "x.md", "plain")
+            with mock.patch.object(check_paths, "MAX_SCAN_FILES", 0):
+                report = check_paths.check_plan({"root": other, "files": files, "company_id": "2222222222",
+                                                 "legal_name": "New Co Ltd", "manual_duplicate_check": manual})
+        self.assertFalse(report["all_allowed"])
+        self.assertIn("different folder", report["files"][0]["reason"])
+
+    def test_confirmation_for_another_plan_is_not_reused(self):
+        files = [f("Notes/New Co.md", "create", "company")]
+        changed_plans = [
+            [f("Notes/Other name.md", "create", "company")],
+            files + [f("cv/cv-v1.md", "new_version", "cv", cv_consent=True)],
+            [f("Notes/New Co.md", "create", "other")],
+        ]
+        with self.incomplete():
+            manual = self.confirm(files)
+            for changed in changed_plans:
+                report = self.check(changed, company_id="2222222222", legal_name="New Co Ltd",
+                                    manual_duplicate_check=manual)
+                company = [e for e in report["files"] if e["kind"] == "company"]
+                if company:
+                    self.assertIn("different write plan", company[0]["reason"])
+                self.assertFalse(report["manual_confirmation_valid"])
+
+    def test_confirmation_without_a_fingerprint_is_not_accepted(self):
+        files = [f("Notes/New Co.md", "create", "company")]
+        with self.incomplete():
+            manual = self.confirm(files)
+            del manual["plan_fingerprint"]
+            report = self.check(files, company_id="2222222222", legal_name="New Co Ltd", manual_duplicate_check=manual)
+        self.assertFalse(report["all_allowed"])
+
+    def test_old_string_form_is_rejected(self):
+        with self.assertRaises(check_paths.InputError):
+            self.check([f("a.md")], manual_duplicate_check="confirmed_by_user")
+
+    def test_confirmed_by_user_must_be_true(self):
+        with self.assertRaises(check_paths.InputError):
+            self.check([f("a.md")], manual_duplicate_check={"confirmed_by_user": "yes"})
 
     def test_manual_check_never_lifts_a_found_duplicate(self):
         write(self.root, "Work/Example Co.md", COMPANY_NOTE)
-        report = self.check([f("Notes/New.md", "create", "company")], company_id="0000000000",
-                            manual_duplicate_check="confirmed_by_user")
+        files = [f("Notes/New.md", "create", "company")]
+        manual = self.confirm(files, company_id="0000000000", legal_name="Example Technology Co., Ltd")
+        report = self.check(files, company_id="0000000000", legal_name="Example Technology Co., Ltd",
+                            manual_duplicate_check=manual)
         self.assertFalse(report["all_allowed"])
+        self.assertIn("already exists", self.entry(report)["reason"])
 
-    def test_manual_check_takes_only_one_value(self):
-        with self.assertRaises(check_paths.InputError):
-            self.check([f("a.md")], manual_duplicate_check=True)
+    def test_fingerprint_is_shown_when_the_scan_is_incomplete(self):
+        with self.incomplete():
+            report = self.check([f("Notes/New Co.md", "create", "company")], company_id="2222222222")
+        self.assertIn(report["plan_fingerprint"], check_paths.render(report))
 
     def test_complete_scan_allows_a_new_company_note(self):
         report = self.check([f("Notes/New Co.md", "create", "company")], company_id="2222222222")
