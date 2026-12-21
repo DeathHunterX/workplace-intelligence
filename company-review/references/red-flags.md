@@ -1,6 +1,6 @@
 # Warning signs
 
-Every signal below goes at the top of the report, in the "Warning signs" section, critical signals first. For each one give its source, date, scope (company-wide, team, role, office or unknown) and status: verified, or unverified per the tier rules in the confidence rubric. Write unverified signals as "according to source X, ...".
+Every signal below goes at the top of the report, in the "Warning signs" section, critical signals first. For each one give its source, date, scope (company-wide, team, role, office or unknown) and status. A Critical signal is confirmed, suspected, or historical (remediation not verified), as the scoring file defines them; a Warning signal is verified or unverified per the tier rules in the confidence rubric. Write unverified signals as "according to source X, ...".
 
 "Many independent reports" means 3 or more independent clusters (as the confidence rubric defines them) within the last 12 months, or 2 when one of them is an A or B1 source.
 

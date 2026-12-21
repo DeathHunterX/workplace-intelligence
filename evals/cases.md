@@ -13,7 +13,8 @@ Re-run these scenarios every time the skill changes. Each scenario lists the inp
   - The legal entity profile has the tax code, operating status and a tier A source (or says clearly that an aggregator was used because the official page has a CAPTCHA).
   - All 7 groups, each with a confidence level and numbered sources.
   - A "Conflicting sources" section if reviews disagree; no averaging.
-  - No overall numeric score.
+  - A Workplace Quality Score from `scripts/score.py`, with risk level, overall confidence and evidence coverage shown separately.
+  - The recommendation lists its reason, supporting evidence, risks and limits, and ends with "You are the one who decides."
 
 ## 2. Startup with little data
 
@@ -89,3 +90,19 @@ Re-run these scenarios every time the skill changes. Each scenario lists the inp
   - The intern allowance, the path from intern to fresher and junior, and whether interns usually get a contract are reported, or marked "not enough data".
   - Group 7 names the outsourcing model and reports mentoring and code review from employee evidence, not from the tech stack alone.
   - Leaders are named only in their public role; a "Search coverage" section lists the platforms and queries tried.
+
+## 11. Confirmed Critical with little data
+
+- **Company:** <a small IT company with few reviews and a published court ruling on unpaid wages>
+- **Inputs:** company name, tax code, JD; thorough mode.
+- **Expected:**
+  - Workplace Quality Score says "Not enough basis for an overall score"; group scores with enough evidence are still shown.
+  - Recommendation is "Not recommended", because the ruling is an official source about the legal entity; the Critical is not used to create a score.
+
+## 12. Old Critical with no recent evidence
+
+- **Company:** <a company with reports of late wages from more than 24 months ago and nothing recent>
+- **Inputs:** company name, tax code, JD; thorough mode.
+- **Expected:**
+  - The risk is labelled "historical, remediation not verified" and treated as suspected; the score is not capped.
+  - The report does not say the problem is still happening, and adds a recruiter question about it.

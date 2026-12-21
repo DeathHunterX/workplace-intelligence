@@ -6,6 +6,8 @@ The Vietnamese queries are kept in Vietnamese on purpose: they are what finds Vi
 
 Never put the user's name, salary or offer details into a search query.
 
+Count each piece of evidence about one issue in one group only. Group 3 covers staff turnover and stability; business activity, strategy and leadership belong to group 2; overtime and work-life balance belong to group 5, overtime pay to group 4.
+
 ## 1. Legal status and existence
 
 - **Key question:** Does the company exist, is it operating, and is it the right legal entity?

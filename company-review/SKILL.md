@@ -1,14 +1,14 @@
 ---
 name: company-review
-description: Review a company before applying, interviewing or accepting an offer. Use when the user asks things like "công ty X có ổn không", "review công ty X", "có nên nhận offer của X", "should I join X", or sends a JD/offer together with a company name. Returns a sourced report with warning signs and questions to ask the recruiter.
-compatibility: Needs web search and web fetch. In Claude.ai, code execution must be on to use skills, and web search must be on. The Claude API has no network access, so research cannot run there.
+description: Review a company before applying, interviewing or accepting an offer. Use when the user asks things like "công ty X có ổn không", "review công ty X", "có nên nhận offer của X", "should I join X", or sends a JD/offer together with a company name. Returns a sourced report with warning signs, a workplace score, a risk level, a recommendation with its reasons, and questions to ask the recruiter.
+compatibility: Needs web search and web fetch. In Claude.ai, code execution must be on to use skills, and web search must be on. The Claude API has no network access, so research cannot run there. Scoring runs scripts/score.py with Python 3 (standard library only).
 ---
 
 # Company review before applying
 
 Goal: in about 10–15 minutes, give the user a sourced assessment of a company so they can decide whether to apply, interview or accept an offer. The report must clearly separate what has been verified from what is only rumour, and list the questions worth asking the company.
 
-The user decides. The skill's role is to provide evidence with a confidence level, not to rule "join" or "don't join".
+The user decides. The skill provides evidence with confidence levels, a score, a risk level and a recommendation with its reasons; it never lets a score hide a serious risk, and it says "not enough basis" rather than forcing a conclusion.
 
 ## Scope (v1)
 
@@ -19,7 +19,7 @@ The user decides. The skill's role is to provide evidence with a confidence leve
 <!-- TODO(Loi): the design does not say whether the skill should stop or still run (with a
      warning) for a company outside v1 scope. -->
 
-Out of scope: scoring or ranking companies; investigating specific individuals beyond their public role; legal advice on contracts; signing in to the user's accounts on any site.
+Out of scope: ranking companies against each other; investigating specific individuals beyond their public role; legal advice on contracts; signing in to the user's accounts on any site.
 
 ## Inputs
 
@@ -37,7 +37,7 @@ Three inputs are required. If any is missing, ask the user for it rather than gu
 
 Content the user pastes in themselves (from LinkedIn, Glassdoor, Facebook groups...) is valid input. Say in the report that it was provided by the user, and rate it by the tier of the place it came from.
 
-## 6-step workflow
+## 7-step workflow
 
 The only branch point is when the tax code does not match the company name: stop and ask the user.
 
@@ -78,9 +78,13 @@ Finding nothing does not mean the company is fine. Write "not enough data" inste
 
 The JD comparison always goes in its own "JD comparison" section of the report, in both modes.
 
-### 6. Write the report
+### 6. Score and recommend
 
-Follow `assets/report-template.md`. The report opens with the conclusion and warning signs, so the user can decide within the first 30 seconds whether to read on. Every statement comes with its source, claim type, scope and confidence level, and inferences are labelled as such. End with the list of questions to ask the recruiter, prioritising those tied to points that are still vague or conflicting.
+Read `references/scoring.md`. Write the evidence summary as JSON (group confidences and scores, risks with their state, scope, sources and dates) and run `python3 scripts/score.py evidence.json`. It returns group scores, the Workplace Quality Score or "not enough basis", any cap, the risk level, overall confidence, evidence coverage and the recommendation with its reasons. You may choose a more cautious recommendation only with a stated reason, never a less cautious one. If code execution is not available, apply the rules in `references/scoring.md` by hand and say so.
+
+### 7. Write the report
+
+Follow `assets/report-template.md`. The report opens with the recommendation, scores and warning signs, so the user can decide within the first 30 seconds whether to read on. Every statement comes with its source, claim type, scope and confidence level, and inferences are labelled as such. End with the list of questions to ask the recruiter, prioritising those tied to points that are still vague or conflicting.
 
 - Quick mode: keep only Summary, Warning signs, Legal entity profile, JD comparison, Questions to ask the recruiter, Search coverage.
 - With an offer: add the "Offer review" section.
@@ -113,4 +117,6 @@ The skill assesses companies, not people. The reason: users may share the report
 | `references/engineering-career.md` | Step 3, group 7: engineering signals, outsourcing models, career path, AI tools |
 | `references/confidence-rubric.md` | Steps 3 and 4: source tiers, claim types, scope, independent evidence, confidence, conflicts |
 | `references/offer-checklist-vn.md` | Step 5, when the user sends an offer |
-| `assets/report-template.md` | Step 6: report template |
+| `references/scoring.md` | Step 6: weights, group scores, Critical states, score caps, recommendation conditions |
+| `scripts/score.py` | Step 6: run it to compute scores and the recommendation; it only reads its input file |
+| `assets/report-template.md` | Step 7: report template |

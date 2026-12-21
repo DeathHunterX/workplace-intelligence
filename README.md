@@ -4,7 +4,7 @@
 
 A Claude skill that reviews an IT company in Vietnam before you apply, interview or accept an offer. It produces a sourced report that separates what has been verified from what is only rumour, lists warning signs, and suggests questions to ask the recruiter.
 
-The skill does not score companies. It gives evidence with a confidence level so you can decide for yourself.
+The skill scores the workplace from logged evidence, keeps the score, the risk level and the confidence of its conclusion separate, and never lets a score hide a serious risk. When the evidence is too thin it says "not enough basis" instead of forcing a score. You decide.
 
 ## Scope (v1)
 
@@ -46,11 +46,16 @@ workplace-intelligence/
 │   │   ├── confidence-rubric.md  # source tiers, claim types, scope, independence, conflicts
 │   │   ├── compensation-vn.md    # pay and benefits, legal minimums, intern pay, gross/net
 │   │   ├── engineering-career.md # engineering signals, outsourcing models, career path
-│   │   └── offer-checklist-vn.md # offer clauses worth asking about
+│   │   ├── offer-checklist-vn.md # offer clauses worth asking about
+│   │   └── scoring.md            # weights, Critical states, score caps, recommendation rules
+│   ├── scripts/
+│   │   └── score.py              # computes scores and the recommendation (read-only)
 │   └── assets/
 │       └── report-template.md
-└── evals/
-    └── cases.md                  # sample cases and expected results
+├── evals/
+│   └── cases.md                  # sample cases and expected results
+└── tests/
+    └── test_score.py             # unit tests for score.py
 ```
 
 ## Installation

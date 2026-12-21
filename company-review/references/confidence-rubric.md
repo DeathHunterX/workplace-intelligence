@@ -78,7 +78,7 @@ This is confidence in the evidence, not a score for the company.
 
 ## Recency, suspicious reviews, conflicts
 
-- **Recency:** within 12 months counts fully; 12–36 months is marked as old; older than 36 months is mentioned only when there is nothing newer. When recent and old evidence disagree, say so and lean on the recent evidence.
+- **Recency:** within 12 months counts fully; 12–36 months is marked as old and counts at half weight in a group score; older than 36 months never counts towards a score but stays in the risk history (see the scoring file). When recent and old evidence disagree, say so and lean on the recent evidence.
 - **Suspicious reviews:** many 5-star reviews in the same week, near-identical wording, or a rating that clearly contradicts the text: flag them, treat them as one cluster, and lower their weight.
 - **Two conflicting sources:** first check scope and time (team, role, office, before and after a restructuring). If that does not explain it, lean towards the stronger evidence: higher tier, more recent, more specific (dates, team, amounts), firsthand over secondhand. Name the factors that decided it, keep the weaker side visible in the "Conflicting sources" section, and never drop independent C clusters just because a B source disagrees.
 - **Finding nothing does not mean good:** write "not enough data" instead of concluding the company is clean. A source that could not be accessed is "not checked", never evidence either way.

@@ -19,7 +19,7 @@ Version 1 covers IT companies operating in Vietnam only. Changes that widen the 
 These come from the skill's design and keep reports safe to share:
 
 - **Public sources only.** Do not add steps that sign in, bypass CAPTCHAs, or scrape sites whose terms forbid it. Sources that need sign-in are pasted in by the user.
-- **Evidence, not scores.** Do not add an overall numeric score or a "join / don't join" verdict.
+- **Evidence first, then scores.** Scores come only from logged evidence through `scripts/score.py`. Keep the score, the risk level and the confidence separate; never let a score hide a Critical risk; never use the total score as a condition for the recommendation; say "not enough basis" instead of forcing a score.
 - **Companies, not people.** Do not name individual employees (except leaders in their public role) or try to identify anonymous reviewers.
 - **User privacy.** The user's name, salary and offer details must never go into search queries.
 - **No legal conclusions.** The offer checklist points out clauses worth asking about; it does not give legal advice.
@@ -28,7 +28,7 @@ These come from the skill's design and keep reports safe to share:
 
 1. Fork the repo and create a branch from `main`.
 2. Keep `SKILL.md` short; put detail in `company-review/references/` and link it from `SKILL.md`.
-3. If you change behavior, update or add a case in `evals/cases.md` and run the cases against your change.
+3. If you change behavior, update or add a case in `evals/cases.md` and run the cases against your change. If you change scoring, update `tests/test_score.py` and run `python3 -m unittest discover -s tests`.
 4. Write code comments and commit messages in English. Report content and Vietnamese search queries can stay in Vietnamese.
 5. If you change `README.md`, update `README.vi.md` too. The English README is the source.
 6. Describe what changed and why in the pull request.

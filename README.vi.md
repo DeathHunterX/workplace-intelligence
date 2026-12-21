@@ -6,7 +6,7 @@
 
 Claude skill giúp review một công ty IT tại Việt Nam trước khi ứng tuyển, phỏng vấn hoặc nhận offer. Kết quả là một báo cáo có dẫn nguồn, nêu rõ điều gì đã kiểm chứng, điều gì chỉ là lời đồn, các dấu hiệu cảnh báo và những câu nên hỏi lại nhà tuyển dụng.
 
-Skill không chấm điểm công ty. Nó đưa bằng chứng kèm mức tin cậy để người dùng tự quyết.
+Skill chấm điểm môi trường làm việc từ bằng chứng đã ghi lại, tách riêng điểm, mức rủi ro và độ tin cậy của kết luận, và không bao giờ để điểm số che rủi ro nghiêm trọng. Khi bằng chứng quá mỏng, skill ghi "chưa đủ cơ sở" thay vì cố tạo điểm. Người dùng tự quyết.
 
 ## Phạm vi (v1)
 
@@ -48,11 +48,16 @@ workplace-intelligence/
 │   │   ├── confidence-rubric.md  # source tiers, claim types, scope, independence, conflicts
 │   │   ├── compensation-vn.md    # pay and benefits, legal minimums, intern pay, gross/net
 │   │   ├── engineering-career.md # engineering signals, outsourcing models, career path
-│   │   └── offer-checklist-vn.md # offer clauses worth asking about
+│   │   ├── offer-checklist-vn.md # offer clauses worth asking about
+│   │   └── scoring.md            # weights, Critical states, score caps, recommendation rules
+│   ├── scripts/
+│   │   └── score.py              # computes scores and the recommendation (read-only)
 │   └── assets/
 │       └── report-template.md
-└── evals/
-    └── cases.md                  # sample cases and expected results
+├── evals/
+│   └── cases.md                  # sample cases and expected results
+└── tests/
+    └── test_score.py             # unit tests for score.py
 ```
 
 ## Cài đặt

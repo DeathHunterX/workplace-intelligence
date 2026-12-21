@@ -1,12 +1,19 @@
 # Review: <Company name> — <YYYY-MM-DD>
 
 ## Summary
+- Recommendation: Go ahead | Continue but clarify first | Think carefully | Not recommended | Not enough basis
+  - Reason: <which condition held>
+  - Supporting evidence: [n], [m]
+  - Risks: <risk level; each Critical with its state: confirmed, suspected, or historical (remediation not verified)>
+  - Limits: <groups without enough data, sources not checked>
+- Workplace Quality Score: <0–100, or a range> | Not enough basis for an overall score (<reason>) — <cap applied and why, if any>
+- Risk level: none | warning | critical suspected | critical confirmed (isolated) | critical confirmed (systemic or role's team)
 - Conclusion: <2–3 sentences, tied to the user's priorities; mention every critical warning sign>
-- Overall confidence: High | Medium | Low (<reason: groups High / Low, recency>)
+- Overall confidence: High | Medium | Low (<reason: groups High / Low, recency>) — evidence coverage <n>%
 - Fit with priorities: <WLB / learning / salary ...>: good | mixed | concerning | not enough data
 
 ## Warning signs
-- [Critical | Warning] <signal> — <scope> — [n] <source, date> — <verified | unverified>
+- [Critical | Warning] <signal> — <scope> — [n] <source, date> — <Critical: confirmed | suspected | historical, remediation not verified; Warning: verified | unverified>
 
 ## Legal entity profile
 | Tax code | Legal entity name | Status | Year founded | Source |
@@ -14,7 +21,7 @@
 | | | | | |
 
 ## Assessment by group (repeat for the 7 groups)
-### <Group name> — Confidence: <level>
+### <Group name> — Confidence: <level> — Score: <0–5 | range | not enough data>
 - <claim> — <claim type> — <scope> — [n], [m]
 - (Group 4) Required by law: <items, flagged only if evidence says they are not met>; extra benefits: <items, with source type>; salary figures marked gross or net
 - Not found: <what was looked for, where>
@@ -44,6 +51,7 @@
 [n] <title> — <publisher> — <URL> — tier <A | B1 | B2 | C | D | H> — published <YYYY-MM-DD | date unknown> — accessed <YYYY-MM-DD> — <provided by the user, if so> — <duplicate of [m], if so>
 
 <!--
+You are the one who decides. (Keep this line at the end of the Summary.)
 Quick mode: keep only Summary, Warning signs, Legal entity profile, JD comparison, Questions to ask the recruiter and Search coverage.
 With an offer: add the "Offer review" section.
 TODO(Loi): report language is still open (see SKILL.md). Headings are in English for now;
