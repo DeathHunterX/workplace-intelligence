@@ -42,23 +42,29 @@ on risks "group", "resolved", "mitigated", "touches_priority", and the whole
   ],
   "role_fit": {
     "requirements": [
-      {"id": "react", "priority": "must", "status": "met",
-       "evidence": "CV: dashboard project, React, 2025, owned the frontend"},
-      {"id": "testing", "priority": "must", "status": "partial",
+      {"id": "react", "priority": "must", "priority_source": "jd", "status": "met",
+       "evidence": "CV: dashboard project, React, 2025, owned the frontend",
+       "recency": "recent", "skill_kind": "fast_moving"},
+      {"id": "testing", "priority": "must", "priority_source": "jd", "status": "partial",
        "evidence": "CV skills list: Jest (no project)"},
-      {"id": "nextjs", "priority": "nice", "status": "partial", "inference": true,
-       "evidence": "CV: React project with server-side rendering"},
-      {"id": "graphql", "priority": "nice", "status": "not_met"}
+      {"id": "sql", "priority": "nice", "priority_source": "inferred", "status": "met",
+       "evidence": "CV: reporting module, SQL queries, 2021",
+       "recency": "older", "skill_kind": "foundational"},
+      {"id": "nextjs", "priority": "nice", "priority_source": "jd", "status": "partial",
+       "inference": true, "evidence": "CV: React project with server-side rendering"},
+      {"id": "graphql", "priority": "nice", "priority_source": "jd", "status": "not_met"}
     ],
     "growth": 4,
     "priorities": null,
-    "level": 5
+    "level": {"candidate": "junior", "candidate_evidence": "CV: 1.5 years as a developer, owned a feature",
+              "jd": "junior"}
   }
 }
 """
 
 import argparse
 import json
+import re
 import sys
 from datetime import date
 
@@ -107,6 +113,15 @@ ROLE_FIT_WEIGHTS = {"skills": 35, "growth": 30, "priorities": 20, "level": 15}
 REQUIREMENT_WEIGHT = {"must": 2, "nice": 1}
 REQUIREMENT_CREDIT = {"met": 1.0, "partial": 0.5, "not_met": 0.0}
 ROLE_FIT_MIN_COVERAGE = 50
+# Levels in order; one step apart scores 3, two or more score 1.
+LEVEL_ORDER = ("intern", "fresher", "junior", "middle", "senior", "lead")
+LEVEL_SCORE_BY_GAP = {0: 5.0, 1: 3.0}
+LEVEL_SCORE_FAR = 1.0
+# Contact details never belong in the report; evidence that looks like one is refused.
+CONTACT_PATTERNS = (
+    re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+"),
+    re.compile(r"(?:\+?84|0)[\s.-]?\d(?:[\s.-]?\d){8,9}\b"),
+)
 
 LEVELS = [
     "Not recommended",
@@ -228,6 +243,11 @@ def validate(data):
         _check_bool(item, "reliable_content_kept", f"{where}.reliable_content_kept")
 
 
+def _check_no_contact(text, field):
+    if any(p.search(text) for p in CONTACT_PATTERNS):
+        raise InputError(f"{field}: looks like contact details; quote the skill evidence only")
+
+
 def _validate_role_fit(role_fit):
     if not isinstance(role_fit, dict):
         raise InputError("role_fit: expected an object")
@@ -240,20 +260,62 @@ def _validate_role_fit(role_fit):
             raise InputError(f"{where}: expected an object")
         if req.get("priority") not in REQUIREMENT_WEIGHT:
             raise InputError(f"{where}.priority: expected 'must' or 'nice'")
+        if req.get("priority_source", "jd") not in ("jd", "inferred", "user"):
+            raise InputError(f"{where}.priority_source: expected 'jd', 'inferred' or 'user'")
         if req.get("status") not in REQUIREMENT_CREDIT:
             raise InputError(f"{where}.status: expected 'met', 'partial' or 'not_met'")
         evidence = req.get("evidence")
         if req["status"] != "not_met" and not (isinstance(evidence, str) and evidence.strip()):
             raise InputError(f"{where}.evidence: a met or partial requirement needs the CV line it rests on")
+        if isinstance(evidence, str):
+            _check_no_contact(evidence, f"{where}.evidence")
         _check_bool(req, "inference", f"{where}.inference")
-    for part in ("growth", "priorities", "level"):
+        if req.get("recency", "recent") not in ("recent", "older"):
+            raise InputError(f"{where}.recency: expected 'recent' (within 2 years) or 'older'")
+        if req.get("skill_kind", "foundational") not in ("foundational", "fast_moving"):
+            raise InputError(f"{where}.skill_kind: expected 'foundational' or 'fast_moving'")
+    for part in ("growth", "priorities"):
         if role_fit.get(part) is not None:
             _check_score(role_fit[part], f"role_fit.{part}")
+    level = role_fit.get("level")
+    if level is not None:
+        if not isinstance(level, dict):
+            raise InputError("role_fit.level: expected an object with 'candidate', 'candidate_evidence' and 'jd'")
+        for key in ("candidate", "jd"):
+            if level.get(key) is not None and level[key] not in LEVEL_ORDER:
+                raise InputError(f"role_fit.level.{key}: expected one of {', '.join(LEVEL_ORDER)} or null")
+        evidence = level.get("candidate_evidence")
+        if evidence is not None:
+            if not isinstance(evidence, str):
+                raise InputError("role_fit.level.candidate_evidence: expected text")
+            _check_no_contact(evidence, "role_fit.level.candidate_evidence")
+
+
+def _score_level(level, notes):
+    """Return the level-match score, or None when either level is not known."""
+    if not level:
+        notes.append("Role fit part 'level' is not scored: levels not given.")
+        return None
+    candidate, jd = level.get("candidate"), level.get("jd")
+    evidence = (level.get("candidate_evidence") or "").strip()
+    if candidate is not None and not evidence:
+        # The level applied for is not evidence of the user's own level.
+        notes.append("Role fit part 'level' is not scored: the candidate level has no CV evidence.")
+        return None
+    if candidate is None or jd is None:
+        missing = "candidate" if candidate is None else "JD"
+        notes.append(f"Role fit part 'level' is not scored: the {missing} level could not be determined.")
+        return None
+    gap = abs(LEVEL_ORDER.index(candidate) - LEVEL_ORDER.index(jd))
+    return LEVEL_SCORE_BY_GAP.get(gap, LEVEL_SCORE_FAR)
 
 
 def evaluate_role_fit(role_fit):
-    """Return the Role Fit result: part scores, coverage, total and gaps."""
-    notes, gaps = [], []
+    """Return the Role Fit result: part scores, coverage, total and gaps.
+
+    It reads only the role_fit block, so company scores, caps and risks never reach it.
+    """
+    notes, gaps, inferred = [], [], []
     weight_sum = credit_sum = 0.0
     for i, req in enumerate(role_fit.get("requirements", [])):
         rid = req.get("id", f"req{i + 1}")
@@ -262,15 +324,29 @@ def evaluate_role_fit(role_fit):
             # An inferred match counts as partly met at most.
             status = "partial"
             notes.append(f"Requirement {rid}: the match is an inference, so it counts as partly met.")
+        if status == "met" and req.get("recency") == "older" and req.get("skill_kind") == "fast_moving":
+            # Fast-moving technology needs recent evidence; older use counts as partly met.
+            status = "partial"
+            notes.append(f"Requirement {rid}: fast-moving technology last used more than 2 years ago, so it counts as partly met.")
+        if req.get("priority_source") == "inferred":
+            inferred.append(rid)
         weight = REQUIREMENT_WEIGHT[req["priority"]]
         weight_sum += weight
         credit_sum += weight * REQUIREMENT_CREDIT[status]
         if req["priority"] == "must" and status != "met":
             gaps.append({"id": rid, "status": status})
+    if inferred:
+        notes.append(
+            "Must/nice classification inferred by the skill (not stated in the JD) for: "
+            + ", ".join(inferred) + ". The user can change it."
+        )
     parts = {"skills": round(credit_sum / weight_sum * 5, 2) if weight_sum else None}
-    for part in ("growth", "priorities", "level"):
+    for part in ("growth", "priorities"):
         value = role_fit.get(part)
         parts[part] = None if value is None else float(value)
+        if value is None:
+            notes.append(f"Role fit part '{part}' is not scored.")
+    parts["level"] = _score_level(role_fit.get("level"), notes)
     coverage = sum(ROLE_FIT_WEIGHTS[k] for k, v in parts.items() if v is not None)
     total, reason = None, None
     if parts["skills"] is None:
@@ -280,15 +356,13 @@ def evaluate_role_fit(role_fit):
     else:
         scored = {k: v for k, v in parts.items() if v is not None}
         total = round(sum(ROLE_FIT_WEIGHTS[k] * v for k, v in scored.items()) / coverage / 5 * 100)
-    for part in ("priorities", "growth", "level"):
-        if parts[part] is None:
-            notes.append(f"Role fit part '{part}' is not scored.")
     return {
         "parts": parts,
         "coverage": coverage,
         "score": total,
         "no_score_reason": reason,
         "must_have_gaps": gaps,
+        "inferred_classification": inferred,
         "notes": notes,
     }
 

@@ -391,13 +391,20 @@ def req(rid, priority="must", status="met", evidence="CV: project line", **extra
     return item
 
 
+def level(candidate="junior", jd="junior", evidence="CV: 1.5 years as a developer, owned a feature"):
+    return {"candidate": candidate, "candidate_evidence": evidence, "jd": jd}
+
+
+SAME_LEVEL = level()
+
+
 class RoleFitTest(unittest.TestCase):
     def test_weights_sum_to_100(self):
         self.assertEqual(sum(score.ROLE_FIT_WEIGHTS.values()), 100)
 
     def test_must_have_counts_twice(self):
         role_fit = {"requirements": [req("a", "must", "met"), req("b", "nice", "not_met", evidence=None)],
-                    "growth": 5, "priorities": 5, "level": 5}
+                    "growth": 5, "priorities": 5, "level": SAME_LEVEL}
         result = score.evaluate(case(role_fit=role_fit))["role_fit"]
         # skills = 2 / 3 of full credit = 3.33 / 5
         self.assertAlmostEqual(result["parts"]["skills"], 3.33, places=2)
@@ -405,26 +412,26 @@ class RoleFitTest(unittest.TestCase):
 
     def test_keyword_only_is_partial_and_listed_as_gap(self):
         role_fit = {"requirements": [req("jest", "must", "partial", evidence="CV skills list: Jest")],
-                    "growth": 4, "level": 4}
+                    "growth": 4, "level": SAME_LEVEL}
         result = score.evaluate(case(role_fit=role_fit))["role_fit"]
         self.assertEqual(result["parts"]["skills"], 2.5)
         self.assertEqual(result["must_have_gaps"], [{"id": "jest", "status": "partial"}])
 
     def test_inferred_match_counts_as_partial(self):
-        role_fit = {"requirements": [req("next", "must", "met", inference=True)], "growth": 4, "level": 4}
+        role_fit = {"requirements": [req("next", "must", "met", inference=True)], "growth": 4, "level": SAME_LEVEL}
         result = score.evaluate(case(role_fit=role_fit))["role_fit"]
         self.assertEqual(result["parts"]["skills"], 2.5)
         self.assertTrue(any("inference" in n for n in result["notes"]))
 
     def test_missing_priorities_are_not_scored_not_guessed(self):
-        role_fit = {"requirements": [req("a")], "growth": 4, "level": 5}
+        role_fit = {"requirements": [req("a")], "growth": 4, "level": SAME_LEVEL}
         result = score.evaluate(case(role_fit=role_fit))["role_fit"]
         self.assertIsNone(result["parts"]["priorities"])
         self.assertEqual(result["coverage"], 80)
         self.assertIsNotNone(result["score"])
 
     def test_no_requirements_means_not_enough_basis(self):
-        result = score.evaluate(case(role_fit={"requirements": [], "growth": 4, "level": 5}))["role_fit"]
+        result = score.evaluate(case(role_fit={"requirements": [], "growth": 4, "level": SAME_LEVEL}))["role_fit"]
         self.assertIsNone(result["score"])
         self.assertIn("Not enough basis", result["no_score_reason"])
 
@@ -435,9 +442,10 @@ class RoleFitTest(unittest.TestCase):
         self.assertEqual(result["parts"]["skills"], 5.0)
 
     def test_role_fit_never_changes_recommendation(self):
-        weak = {"requirements": [req("a", "must", "not_met", evidence=None)], "growth": 0, "priorities": 0, "level": 0}
+        weak = {"requirements": [req("a", "must", "not_met", evidence=None)], "growth": 0, "priorities": 0,
+                "level": level("intern", "senior")}
         result = score.evaluate(case(role_fit=weak))
-        self.assertEqual(result["role_fit"]["score"], 0)
+        self.assertLessEqual(result["role_fit"]["score"], 5)
         self.assertEqual(result["recommendation"], "Go ahead")
         self.assertEqual(result["workplace_quality_score"], [85, 85])
 
@@ -455,11 +463,158 @@ class RoleFitTest(unittest.TestCase):
             score.evaluate(case(role_fit={"requirements": [req("a", priority="maybe")]}))
 
     def test_render_shows_parts_and_gaps(self):
-        role_fit = {"requirements": [req("ts", "must", "not_met", evidence=None)], "growth": 3, "level": 3}
+        role_fit = {"requirements": [req("ts", "must", "not_met", evidence=None)], "growth": 3, "level": level("fresher", "junior")}
         text = score.render(score.evaluate(case(role_fit=role_fit)))
         self.assertIn("Role Fit Score", text)
         self.assertIn("priorities (20): not scored", text)
         self.assertIn("Must-have gap: ts (not met)", text)
+
+
+INDEPENDENT_ROLE_FIT = {"requirements": [req("react"), req("testing", status="partial")], "growth": 4,
+                        "priorities": 3, "level": SAME_LEVEL}
+
+
+class RoleFitIndependenceTest(unittest.TestCase):
+
+    def company_part(self, result):
+        return {k: v for k, v in result.items() if k != "role_fit"}
+
+    def test_company_result_is_the_same_with_or_without_role_fit(self):
+        scenarios = [
+            case(),
+            case(risks=[risk(4)]),
+            case(risks=[risk(5, scope="isolated", same_team=False)]),
+            case(risks=[risk(8, scope="isolated"), risk(9, scope="isolated", touches_priority=True)]),
+            case(registration_found=False),
+        ]
+        for data in scenarios:
+            with_cv = copy.deepcopy(data)
+            with_cv["role_fit"] = copy.deepcopy(INDEPENDENT_ROLE_FIT)
+            self.assertEqual(self.company_part(score.evaluate(data)), self.company_part(score.evaluate(with_cv)))
+
+    def test_role_fit_is_the_same_whatever_the_company_risks(self):
+        calm = score.evaluate(case(role_fit=copy.deepcopy(INDEPENDENT_ROLE_FIT)))["role_fit"]
+        capped = score.evaluate(case(risks=[risk(4)], role_fit=copy.deepcopy(INDEPENDENT_ROLE_FIT)))["role_fit"]
+        closed = score.evaluate(case(registration_found=False, role_fit=copy.deepcopy(INDEPENDENT_ROLE_FIT)))["role_fit"]
+        self.assertEqual(calm, capped)
+        self.assertEqual(calm, closed)
+        # No company cap (40) reaches the Role Fit Score.
+        self.assertGreater(capped["score"], 40)
+
+    def test_weights_are_separate(self):
+        self.assertEqual(set(score.ROLE_FIT_WEIGHTS) & set(score.WEIGHTS), set())
+        self.assertEqual(sum(score.WEIGHTS.values()), 100)
+        self.assertEqual(sum(score.ROLE_FIT_WEIGHTS.values()), 100)
+
+
+class LevelTest(unittest.TestCase):
+    def level_part(self, lvl):
+        role_fit = {"requirements": [req("a")], "growth": 4, "level": lvl}
+        return score.evaluate(case(role_fit=role_fit))["role_fit"]
+
+    def test_scale_5_3_1(self):
+        self.assertEqual(self.level_part(level("junior", "junior"))["parts"]["level"], 5.0)
+        self.assertEqual(self.level_part(level("fresher", "junior"))["parts"]["level"], 3.0)
+        self.assertEqual(self.level_part(level("intern", "middle"))["parts"]["level"], 1.0)
+
+    def test_unknown_candidate_level_is_not_scored(self):
+        result = self.level_part(level(candidate=None, evidence=None))
+        self.assertIsNone(result["parts"]["level"])
+        self.assertTrue(any("candidate level could not be determined" in n for n in result["notes"]))
+
+    def test_unknown_jd_level_is_not_scored(self):
+        result = self.level_part(level(jd=None))
+        self.assertIsNone(result["parts"]["level"])
+        self.assertTrue(any("JD level could not be determined" in n for n in result["notes"]))
+
+    def test_level_from_applied_title_alone_is_not_scored(self):
+        # A candidate level with no CV evidence (for example taken from the title applied for) is not used.
+        result = self.level_part(level("junior", "junior", evidence=""))
+        self.assertIsNone(result["parts"]["level"])
+        self.assertTrue(any("no CV evidence" in n for n in result["notes"]))
+
+    def test_rejects_unknown_level_name(self):
+        with self.assertRaises(score.InputError):
+            self.level_part(level("principal", "junior"))
+
+
+class RequirementClassificationTest(unittest.TestCase):
+    def test_inferred_classification_is_marked_and_not_forced_to_must(self):
+        role_fit = {"requirements": [
+            req("react", "must", priority_source="inferred"),
+            req("graphql", "nice", "not_met", evidence=None, priority_source="inferred"),
+        ], "growth": 4, "level": SAME_LEVEL}
+        result = score.evaluate(case(role_fit=role_fit))["role_fit"]
+        self.assertEqual(result["inferred_classification"], ["react", "graphql"])
+        self.assertTrue(any("inferred by the skill" in n and "can change" in n for n in result["notes"]))
+        # graphql stays nice to have: 2 of 3 weight met.
+        self.assertAlmostEqual(result["parts"]["skills"], 3.33, places=2)
+
+    def test_user_adjusted_classification_is_not_marked_inferred(self):
+        role_fit = {"requirements": [req("react", "nice", priority_source="user")], "growth": 4, "level": SAME_LEVEL}
+        result = score.evaluate(case(role_fit=role_fit))["role_fit"]
+        self.assertEqual(result["inferred_classification"], [])
+
+
+class RecencyTest(unittest.TestCase):
+    def skills(self, **extra):
+        role_fit = {"requirements": [req("x", "must", "met", **extra)], "growth": 4, "level": SAME_LEVEL}
+        return score.evaluate(case(role_fit=role_fit))["role_fit"]
+
+    def test_old_foundational_experience_still_counts(self):
+        result = self.skills(recency="older", skill_kind="foundational")
+        self.assertEqual(result["parts"]["skills"], 5.0)
+        self.assertEqual(result["must_have_gaps"], [])
+
+    def test_old_fast_moving_experience_counts_as_partial(self):
+        result = self.skills(recency="older", skill_kind="fast_moving")
+        self.assertEqual(result["parts"]["skills"], 2.5)
+        self.assertTrue(any("fast-moving" in n for n in result["notes"]))
+
+    def test_recent_fast_moving_experience_counts_fully(self):
+        self.assertEqual(self.skills(recency="recent", skill_kind="fast_moving")["parts"]["skills"], 5.0)
+
+
+class CvPrivacyTest(unittest.TestCase):
+    def test_rejects_email_in_evidence(self):
+        with self.assertRaises(score.InputError):
+            score.evaluate(case(role_fit={"requirements": [req("a", evidence="Contact: someone@example.com")]}))
+
+    def test_rejects_phone_number_in_evidence(self):
+        with self.assertRaises(score.InputError):
+            score.evaluate(case(role_fit={"requirements": [req("a", evidence="Phone 0000 000 000")]}))
+
+    def test_rejects_contact_details_in_level_evidence(self):
+        lvl = level(evidence="Reach me at +00 000 000 000")
+        with self.assertRaises(score.InputError):
+            score.evaluate(case(role_fit={"requirements": [req("a")], "level": lvl}))
+
+    def test_report_has_no_contact_details(self):
+        role_fit = {"requirements": [req("react", evidence="CV: dashboard project, React, 2025")],
+                    "growth": 4, "level": SAME_LEVEL}
+        text = score.render(score.evaluate(case(role_fit=role_fit)))
+        self.assertNotIn("@", text)
+
+    def test_script_has_no_network_or_write_code(self):
+        path = os.path.join(HERE, "..", "company-review", "scripts", "score.py")
+        with open(path, encoding="utf-8") as handle:
+            source = handle.read()
+        for banned in ("import urllib", "import http", "import socket", "import requests", "import smtplib",
+                       "import ftplib", "import subprocess", "import shutil", "os.remove", "os.unlink"):
+            self.assertNotIn(banned, source)
+        self.assertNotRegex(source, r"open\([^)]*['\"][wax]b?\+?['\"]")
+
+    def test_running_the_script_writes_no_files(self):
+        role_fit = {"requirements": [req("react")], "growth": 4, "level": SAME_LEVEL}
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "evidence.json")
+            with open(path, "w", encoding="utf-8") as handle:
+                json.dump(case(role_fit=role_fit), handle)
+            before = sorted(os.listdir(tmp))
+            with redirect_stdout(StringIO()):
+                code = score.main([path])
+            self.assertEqual(code, 0)
+            self.assertEqual(sorted(os.listdir(tmp)), before)
 
 
 class InputTest(unittest.TestCase):

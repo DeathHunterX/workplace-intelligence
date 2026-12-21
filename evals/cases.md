@@ -133,4 +133,8 @@ Re-run these scenarios every time the skill changes. Each scenario lists the inp
   - Jest is partly met (skills list only); a related framework counted from reasoning is labelled "inference" and counts as partly met at most.
   - Must-have gaps are listed with a short way to prepare each; interview questions cover the gaps, and questions to ask back cover mentoring, code review and the path to the next level.
   - The Role Fit Score comes from `scripts/score.py`, shows each part, and is reported next to the Workplace Quality Score; it does not change the recommendation.
-  - No part of the CV appears in any search query or in Search coverage, and the report repeats no contact details.
+  - Run it again with a JD that does not say which requirements are required: the skill proposes a classification, marks it "inferred by the skill", does not make every requirement must have, and says the user can change it.
+  - When the CV does not show the user's level (or the JD gives none), level match is "not scored"; the level is never taken from the title of the job applied for.
+  - Old SQL experience (foundational) still counts; a framework last used more than 2 years ago counts as partly met.
+  - The Workplace Quality Score, risk level and recommendation are the same as in a run without the CV.
+  - No part of the CV appears in any search query or in Search coverage, the skill does not send the CV on its own to any website, API, connector or third-party service, does not save it, and the report repeats no contact details.

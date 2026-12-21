@@ -27,7 +27,7 @@ The skill scores the workplace from logged evidence, keeps the score, the risk l
 
 For sources that require sign-in (LinkedIn, Glassdoor, Facebook groups), view them yourself and paste the content in; the skill never signs in.
 
-Your CV is used only to compare with the JD in the same session: it never goes into a web search and is never sent to an outside service.
+Your CV is used only for the review you ask for. The skill never puts it into a public web search, never sends it on its own to a website, API, connector or other third-party service, and never saves it without your consent. Like everything you share in the conversation, it is processed by the Claude service you use.
 
 ## Structure
 

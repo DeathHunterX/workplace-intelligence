@@ -29,7 +29,7 @@ Skill chấm điểm môi trường làm việc từ bằng chứng đã ghi l�
 
 Nguồn cần đăng nhập (LinkedIn, Glassdoor, nhóm Facebook) thì bạn tự xem rồi dán nội dung vào; skill không tự đăng nhập.
 
-CV của bạn chỉ dùng để đối chiếu với JD trong cùng phiên: không bao giờ được đưa vào truy vấn tìm kiếm và không được gửi tới dịch vụ bên ngoài.
+CV của bạn chỉ được dùng cho việc review bạn yêu cầu. Skill không bao giờ đưa CV vào truy vấn tìm kiếm công khai, không tự gửi CV tới website, API, connector hay dịch vụ bên thứ ba, và không lưu CV khi bạn chưa đồng ý. Giống mọi thứ bạn chia sẻ trong cuộc trò chuyện, CV vẫn được dịch vụ Claude bạn đang dùng xử lý.
 
 ## Cấu trúc
 

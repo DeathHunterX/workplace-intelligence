@@ -44,8 +44,10 @@
 
 | JD requirement | Priority | Status | CV evidence |
 |---|---|---|---|
-| <requirement> | must have \| nice to have | met \| partly met \| not met | "<CV line, in its original language>" <(inference), if so> |
+| <requirement> | must have \| nice to have <(inferred by the skill), if the JD does not say> | met \| partly met \| not met | "<CV line, in its original language>" <(inference), if so> |
 
+- Inferred classifications are the skill's proposal, not the employer's; you can change them.
+- Level: JD <level | not stated>; you, from CV evidence <level | cannot be determined> — <note if the hiring level and your real experience differ>
 - Gaps: <must-have requirement not met or partly met> — <a short way to prepare> — <worth raising in the interview: yes | no>
 - Role Fit Score: skills <n>/5, growth path <n>/5 | not scored, fit with priorities <n>/5 | not scored, level <n>/5 | not scored
 - Likely interview questions: <question> — <what a good answer shows>
