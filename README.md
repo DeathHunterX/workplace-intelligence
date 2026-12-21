@@ -40,7 +40,7 @@ workplace-intelligence/
 ├── LICENSE
 ├── SECURITY.md
 ├── company-review/
-│   ├── SKILL.md                  # 6-step workflow, confidence rules, boundaries
+│   ├── SKILL.md                  # 8-step workflow, confidence rules, boundaries
 │   ├── references/
 │   │   ├── criteria.md           # 7 criteria groups, questions, signals, search queries
 │   │   ├── red-flags.md          # warning signs (Critical, High, Warning) and source integrity flags
@@ -51,15 +51,19 @@ workplace-intelligence/
 │   │   ├── engineering-career.md # engineering signals, outsourcing models, career path
 │   │   ├── career-fit.md         # CV against the JD: gaps, Role Fit Score, interview preparation
 │   │   ├── offer-checklist-vn.md # offer clauses worth asking about
-│   │   └── scoring.md            # weights, group rubric, Critical states, caps, recommendation rules
+│   │   ├── scoring.md            # weights, group rubric, Critical states, caps, recommendation rules
+│   │   └── storage.md            # saving: export, job review folder, Obsidian, safe writing rules
 │   ├── scripts/
-│   │   └── score.py              # computes scores and the recommendation (read-only)
+│   │   ├── score.py              # computes scores and the recommendation (read-only)
+│   │   └── check_paths.py        # checks a write plan before saving (read-only)
 │   └── assets/
-│       └── report-template.md
+│       ├── report-template.md
+│       └── templates/            # default notes: company, assessment, evidence log, application, JD, CV
 ├── evals/
 │   └── cases.md                  # sample cases and expected results
 └── tests/
-    └── test_score.py             # unit tests for score.py
+    ├── test_score.py             # unit tests for score.py
+    └── test_check_paths.py       # unit tests for check_paths.py
 ```
 
 ## Installation
@@ -75,7 +79,7 @@ workplace-intelligence/
 | Claude.ai | Code execution turned on (needed for any skill) and web search turned on |
 | Claude API | Not supported: the API has no network access, so the skill cannot research |
 
-The skill answers in chat and writes no files.
+The skill answers in chat. It saves files only when you ask, and only after you approve the exact list of files: it never overwrites or deletes a file and never writes outside the folder you chose. Saving to your own folders or Obsidian vault works in Claude Code; in Claude.ai the skill gives you files to download instead.
 
 ## Usage
 

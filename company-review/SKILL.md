@@ -1,7 +1,7 @@
 ---
 name: company-review
 description: Review a company before applying, interviewing or accepting an offer. Use when the user asks things like "công ty X có ổn không", "review công ty X", "có nên nhận offer của X", "should I join X", or sends a JD/offer (and optionally a CV) together with a company name. Returns a sourced report with warning signs, a workplace score, a risk level, a recommendation with its reasons, questions to ask the recruiter, and, with a CV, a role-fit assessment.
-compatibility: Needs web search and web fetch. In Claude.ai, code execution must be on to use skills, and web search must be on. The Claude API has no network access, so research cannot run there. Scoring runs scripts/score.py with Python 3 (standard library only).
+compatibility: Needs web search and web fetch. In Claude.ai, code execution must be on to use skills, and web search must be on. The Claude API has no network access, so research cannot run there. Scoring runs scripts/score.py with Python 3 (standard library only). Saving files needs Claude Code; Claude.ai offers a download instead.
 ---
 
 # Company review before applying
@@ -38,7 +38,7 @@ Three inputs are required. If any is missing, ask the user for it rather than gu
 
 Content the user pastes in themselves (from LinkedIn, Glassdoor, Facebook groups...) is valid input. Say in the report that it was provided by the user, and rate it by the tier of the place it came from.
 
-## 7-step workflow
+## 8-step workflow
 
 The only branch point is when the tax code does not match the company name: stop and ask the user.
 
@@ -100,8 +100,16 @@ Report language:
 - Keep technical terms in their usual form when a translation would be less clear or wrong (for example CI/CD, code review, gross/net, BHXH).
 - Quote evidence in its original language, word for word, inside quotation marks; add a translation after it when the report language differs, marked as a translation.
 
-<!-- TODO(Loi): output only in chat, or also saved as a Markdown file to compare companies later?
-     (Planned for step 4c: export and Obsidian storage.) -->
+### 8. Save (only when the user asks)
+
+The report in chat is complete; saving is optional. When the user asks to save, read `references/storage.md` and follow it:
+
+- Ask where to save if the user has not said: an existing Obsidian vault, a job review folder, another folder, or an export package to download.
+- For a vault, learn its conventions first (its `CLAUDE.md`, folder tree, a few notes' frontmatter, any existing note for this company) and follow them; use `assets/templates/` only where the vault has none.
+- Show a write plan (each file with create, append or new version) and wait for the user's approval of that exact list. Check it with `python3 scripts/check_paths.py plan.json` first.
+- Never overwrite, delete or write outside the chosen folder; read back each file after writing and give the real paths.
+- Save the CV only with the user's explicit consent, linked to one application, role and CV version.
+- In Claude.ai, local paths (including Windows paths and vault folders) cannot be reached: say so and offer the export package. Never say a file was saved on the user's machine.
 
 ## Ethical and legal boundaries
 
@@ -130,4 +138,7 @@ The skill assesses companies, not people. The reason: users may share the report
 | `references/career-fit.md` | Step 5, when the user sends a CV: JD requirements, matching on real ability, gaps, Role Fit Score, interview preparation, CV privacy |
 | `references/scoring.md` | Step 6: weights, group scores, Critical states, score caps, recommendation conditions |
 | `scripts/score.py` | Step 6: run it to compute scores and the recommendation; it only reads its input file |
+| `references/storage.md` | Step 8, only when the user asks to save: targets, vault conventions, write plan, safe writing rules, CV storage, Claude Code and Claude.ai |
+| `scripts/check_paths.py` | Step 8: check a write plan (paths inside the folder, no overwrite, next version names, duplicate company notes); it only reads |
+| `assets/templates/company.md`, `assets/templates/assessment.md`, `assets/templates/evidence-log.md`, `assets/templates/application.md`, `assets/templates/jd.md`, `assets/templates/cv.md` | Step 8: default notes, used only where a vault has no convention of its own |
 | `assets/report-template.md` | Step 7: report template |

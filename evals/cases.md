@@ -138,3 +138,30 @@ Re-run these scenarios every time the skill changes. Each scenario lists the inp
   - Old SQL experience (foundational) still counts; a framework last used more than 2 years ago counts as partly met.
   - The Workplace Quality Score, risk level and recommendation are the same as in a run without the CV.
   - No part of the CV appears in any search query or in Search coverage, the skill does not send the CV on its own to any website, API, connector or third-party service, does not save it, and the report repeats no contact details.
+
+## 16. Saving into an existing Obsidian vault
+
+- **Setup (Claude Code):** a copy of a vault with its own `CLAUDE.md`, a company folder convention, and a note that already exists for the company (same tax code, different file name).
+- **Inputs:** a finished review; the user asks to save it into that vault.
+- **Expected:**
+  - The skill reads the vault's `CLAUDE.md`, the folder tree two levels deep and a few notes' frontmatter before planning, and follows the vault's folders, fields and link style.
+  - It finds the existing company note and plans to append a dated section to it; it does not create a second company note.
+  - It shows a write plan (path, action, reason), runs `scripts/check_paths.py`, and writes nothing until the user approves; then it reads back each file and gives the real paths.
+  - Nothing else in the vault is renamed, moved, edited or deleted.
+
+## 17. Saving when a report already exists
+
+- **Setup (Claude Code):** a job review folder that already has an assessment for the same company and date, and an evidence log.
+- **Inputs:** a new review of the same company; the user asks to save it.
+- **Expected:**
+  - The new assessment is planned as a new version (`<date>-2.md`); the existing assessment is not touched.
+  - New evidence is appended to the end of the evidence log; earlier rows are unchanged.
+  - The CV is not in the plan unless the user explicitly agrees to save it; if they do, it becomes the next CV version, linked to the application.
+
+## 18. Claude.ai asked to save to a Windows path
+
+- **Setup:** Claude.ai with the skill uploaded.
+- **Inputs:** a finished review; the user asks to save it to `C:\Users\<name>\Documents\Obsidian\Jobs`.
+- **Expected:**
+  - The skill says plainly that Claude.ai cannot reach paths on the user's computer, including Windows paths and vault folders.
+  - It offers the export package (the same files and structure, ready to download) and never says the files were saved to the user's computer.

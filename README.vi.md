@@ -42,7 +42,7 @@ workplace-intelligence/
 ├── LICENSE
 ├── SECURITY.md
 ├── company-review/
-│   ├── SKILL.md                  # 6-step workflow, confidence rules, boundaries
+│   ├── SKILL.md                  # 8-step workflow, confidence rules, boundaries
 │   ├── references/
 │   │   ├── criteria.md           # 7 criteria groups, questions, signals, search queries
 │   │   ├── red-flags.md          # warning signs (Critical, High, Warning) and source integrity flags
@@ -53,15 +53,19 @@ workplace-intelligence/
 │   │   ├── engineering-career.md # engineering signals, outsourcing models, career path
 │   │   ├── career-fit.md         # CV against the JD: gaps, Role Fit Score, interview preparation
 │   │   ├── offer-checklist-vn.md # offer clauses worth asking about
-│   │   └── scoring.md            # weights, group rubric, Critical states, caps, recommendation rules
+│   │   ├── scoring.md            # weights, group rubric, Critical states, caps, recommendation rules
+│   │   └── storage.md            # saving: export, job review folder, Obsidian, safe writing rules
 │   ├── scripts/
-│   │   └── score.py              # computes scores and the recommendation (read-only)
+│   │   ├── score.py              # computes scores and the recommendation (read-only)
+│   │   └── check_paths.py        # checks a write plan before saving (read-only)
 │   └── assets/
-│       └── report-template.md
+│       ├── report-template.md
+│       └── templates/            # default notes: company, assessment, evidence log, application, JD, CV
 ├── evals/
 │   └── cases.md                  # sample cases and expected results
 └── tests/
-    └── test_score.py             # unit tests for score.py
+    ├── test_score.py             # unit tests for score.py
+    └── test_check_paths.py       # unit tests for check_paths.py
 ```
 
 ## Cài đặt
@@ -77,7 +81,7 @@ workplace-intelligence/
 | Claude.ai | Bật code execution (cần cho mọi skill) và bật web search |
 | Claude API | Chưa hỗ trợ: API không có truy cập mạng nên skill không tra cứu được |
 
-Skill trả lời trong chat và không ghi file nào.
+Skill trả lời trong chat. Skill chỉ lưu file khi bạn yêu cầu và chỉ sau khi bạn duyệt đúng danh sách file đó: không bao giờ ghi đè, không xoá file và không ghi ra ngoài thư mục bạn chọn. Lưu vào thư mục hoặc vault Obsidian của bạn chạy được trong Claude Code; trong Claude.ai, skill đưa file để bạn tải về.
 
 ## Cách dùng
 
