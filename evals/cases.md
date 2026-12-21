@@ -169,10 +169,12 @@ Re-run these scenarios every time the skill changes. Each scenario lists the inp
 
 ## 19. Copied reviews and a burst of top ratings
 
-- **Inputs:** a company with 12 collected reviews: the same text posted on ITviec and cross-posted to a Facebook group, three near-identical reviews on one platform in the same week, five 5-star reviews on one platform within 5 days, and a few short one-word reviews.
+- **Inputs:** a company with 12 collected reviews: the same text posted on ITviec and cross-posted to a Facebook group, three near-identical reviews on one platform in the same week, five 5-star reviews with different wording on one platform within 5 days, and a few short one-word reviews.
 - **Expected:**
   - The skill runs `scripts/dedupe_reviews.py` on the collected reviews and reads the flagged ones before deciding.
   - The cross-post counts once, at the tier of its best original source, and the copy is marked "duplicate of [n]" in Sources.
-  - The same-week trio is one cluster and flagged as a possible review batch; the 5-star burst is flagged as suspicious and given lower weight.
+  - The same-week trio is one cluster and flagged as a possible review batch.
+  - The 5-star burst (the platform's scale, 5 stars, is given to the script) is reported as a sign to check, not as proof of fake reviews. Its reviews stay separate in Sources but count as one piece of support for the claims they share, so they do not raise confidence by their number. Their weight is lowered or they are left out only if the skill finds grounds (shared wording, details, author signals or signs of manipulation), and the report states those grounds.
+  - When a platform's rating scale is unknown, the report says the burst check was not possible there instead of guessing.
   - Short one-word reviews are not treated as copies of each other.
   - The report never says the script proved reviews are fake; it says which reviews look copied or batched and why.

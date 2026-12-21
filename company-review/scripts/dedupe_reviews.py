@@ -9,14 +9,17 @@ Usage:
   python3 scripts/dedupe_reviews.py reviews.json
   python3 scripts/dedupe_reviews.py reviews.json --json
 
-Input example ("date" and "rating" are optional; "threshold" is optional,
-default 0.85, allowed 0.6 to 1.0):
+Input example ("date", "rating" and "rating_max" are optional; "threshold"
+is optional, default 0.85, allowed 0.6 to 1.0; "rating_scales" gives the
+highest possible rating of a source, so each review need not repeat it):
 
 {
   "threshold": 0.85,
+  "rating_scales": {"ITviec": 5},
   "reviews": [
     {"id": "r1", "source": "ITviec", "date": "2026-05-04", "rating": 5, "text": "..."},
-    {"id": "r2", "source": "Facebook group", "date": "2026-05-06", "text": "..."}
+    {"id": "r2", "source": "Other site", "date": "2026-05-05", "rating": 9, "rating_max": 10, "text": "..."},
+    {"id": "r3", "source": "Facebook group", "date": "2026-05-06", "text": "..."}
   ]
 }
 
@@ -27,8 +30,12 @@ What it reports:
   compared, so heavily reworded copies are not found; the limit is 500
   reviews per run. A cluster spread over several sources is a likely copy or
   cross-post; a cluster on one source within 7 days is a possible batch.
-- top-rating bursts: 5 or more reviews with the source's highest rating
-  (5 or more, so 5 stars on the usual 5-point scale) within 7 days.
+- top-rating bursts: 5 or more reviews on one source within 7 days that all
+  have the highest possible rating of that source's scale (for example 5 of
+  5 stars). The scale must be given ("rating_max" or "rating_scales"); the
+  script never guesses it from the ratings it sees. A source with ratings but
+  no known scale is listed as "burst check not possible". A burst is a reason
+  to check the reviews, not proof that they are fake.
 - reviews too short to compare (under 30 letters after normalizing); they are
   never clustered, because two people can write the same short phrase.
 
@@ -83,6 +90,10 @@ def parse_date(value, where):
         raise InputError(f"{where}.date: expected YYYY-MM-DD") from None
 
 
+def _positive_number(value):
+    return not isinstance(value, bool) and isinstance(value, (int, float)) and value > 0
+
+
 def load(data):
     """Validate the input and return (threshold, reviews)."""
     if isinstance(data, list):
@@ -92,6 +103,14 @@ def load(data):
     threshold = data.get("threshold", DEFAULT_THRESHOLD)
     if isinstance(threshold, bool) or not isinstance(threshold, (int, float)) or not 0.6 <= threshold <= 1.0:
         raise InputError("threshold: expected a number from 0.6 to 1.0")
+    scales = data.get("rating_scales", {})
+    if not isinstance(scales, dict):
+        raise InputError("rating_scales: expected an object of source: highest rating")
+    scale_by_source = {}
+    for name, value in scales.items():
+        if not isinstance(name, str) or not name.strip() or not _positive_number(value):
+            raise InputError("rating_scales: expected source names with a positive number each")
+        scale_by_source[name.strip().casefold()] = value
     reviews = data["reviews"]
     if len(reviews) > MAX_REVIEWS:
         raise InputError(f"too many reviews ({len(reviews)}); the limit is {MAX_REVIEWS}, split the input")
@@ -112,17 +131,27 @@ def load(data):
             raise InputError(f"{where}.text: expected text")
         if len(text) > MAX_TEXT_CHARS:
             raise InputError(f"{where}.text: longer than {MAX_TEXT_CHARS} characters")
-        rating = item.get("rating")
-        if rating is not None and (isinstance(rating, bool) or not isinstance(rating, (int, float))):
-            raise InputError(f"{where}.rating: expected a number")
+        rating, rating_max = item.get("rating"), item.get("rating_max")
+        if rating is not None and (isinstance(rating, bool) or not isinstance(rating, (int, float)) or rating < 0):
+            raise InputError(f"{where}.rating: expected a number from 0")
+        key = source.strip().casefold()
+        if rating_max is not None:
+            if not _positive_number(rating_max):
+                raise InputError(f"{where}.rating_max: expected a positive number")
+            if scale_by_source.setdefault(key, rating_max) != rating_max:
+                raise InputError(f"{where}.rating_max: {source.strip()} is given two different scales")
         out.append({
             "id": rid,
             "source": source.strip(),
-            "source_key": source.strip().casefold(),
+            "source_key": key,
             "date": parse_date(item.get("date"), where),
             "rating": rating,
             "norm": normalize(text)[:COMPARE_CHARS],
         })
+    for r in out:
+        r["rating_max"] = scale_by_source.get(r["source_key"])
+        if r["rating"] is not None and r["rating_max"] is not None and r["rating"] > r["rating_max"]:
+            raise InputError(f"review {r['id']}: rating {r['rating']} is above the scale's highest rating {r['rating_max']}")
     return float(threshold), out
 
 
@@ -229,16 +258,20 @@ def describe(reviews, members, lowest):
 
 
 def rating_bursts(reviews):
-    """Find 5 or more top-rated reviews on one source within 7 days."""
-    by_source = {}
+    """Return (bursts, unknown): bursts of 5 or more maximum ratings on one source within 7 days,
+    and the sources whose rating scale is unknown, so no burst can be judged there.
+    """
+    by_source, unknown = {}, {}
     for r in reviews:
-        if r["rating"] is not None and r["date"]:
+        if r["rating"] is None or not r["date"]:
+            continue
+        if r["rating_max"] is None:
+            unknown.setdefault(r["source_key"], {"source": r["source"], "rated_reviews": 0})["rated_reviews"] += 1
+        else:
             by_source.setdefault(r["source_key"], []).append(r)
     bursts = []
     for items in by_source.values():
-        top = max(r["rating"] for r in items)
-        if top < 5:
-            continue  # nothing rated 5 or more on a 5-point (or larger) scale
+        top = items[0]["rating_max"]
         best = sorted((r for r in items if r["rating"] == top), key=lambda r: r["date"])
         start, found = 0, None
         for end in range(len(best)):
@@ -250,12 +283,13 @@ def rating_bursts(reviews):
             bursts.append({
                 "source": found[0]["source"],
                 "rating": top,
+                "rating_max": top,
                 "count": len(found),
                 "first_date": found[0]["date"].isoformat(),
                 "last_date": found[-1]["date"].isoformat(),
                 "ids": [r["id"] for r in found],
             })
-    return bursts
+    return bursts, sorted(unknown.values(), key=lambda u: u["source"].casefold())
 
 
 def analyse(data):
@@ -264,13 +298,15 @@ def analyse(data):
     clusters, too_short = cluster(reviews, threshold)
     described = sorted((describe(reviews, m, low) for m, low in clusters), key=lambda c: (-len(c["ids"]), c["earliest"]))
     in_clusters = sum(len(c["ids"]) for c in described)
+    bursts, unknown = rating_bursts(reviews)
     return {
         "threshold": threshold,
         "reviews": len(reviews),
         "clusters": described,
         "independent_count": len(reviews) - in_clusters + len(described),
         "too_short_to_compare": too_short,
-        "rating_bursts": rating_bursts(reviews),
+        "rating_bursts": bursts,
+        "rating_burst_undetermined": unknown,
     }
 
 
@@ -289,8 +325,12 @@ def render(report):
     else:
         lines.append("No near-identical reviews found.")
     for b in report["rating_bursts"]:
-        lines.append(f"- Burst: {b['count']} reviews rated {b['rating']} on {b['source']} from {b['first_date']}"
-                     f" to {b['last_date']} ({', '.join(b['ids'])}); flag as suspicious")
+        lines.append(f"- Burst: {b['count']} reviews rated {b['rating']} of {b['rating_max']} on {b['source']} from"
+                     f" {b['first_date']} to {b['last_date']} ({', '.join(b['ids'])}); a reason to check them,"
+                     " not proof they are fake")
+    for u in report["rating_burst_undetermined"]:
+        lines.append(f"- Burst check not possible for {u['source']}: the rating scale is unknown"
+                     f" ({u['rated_reviews']} rated reviews); add rating_max or rating_scales")
     if report["too_short_to_compare"]:
         lines.append("- Too short to compare: " + ", ".join(report["too_short_to_compare"]))
     lines += ["", "These are candidates only: read the reviews before counting them as copies."]

@@ -106,24 +106,54 @@ class ClusterTest(unittest.TestCase):
 
 
 class BurstTest(unittest.TestCase):
-    def test_five_top_ratings_in_a_week_is_a_burst(self):
-        reviews = [review(f"r{i}", f"{OTHER} {i}", "ITviec", f"2026-05-0{i}", 5) for i in range(1, 6)]
-        bursts = run(reviews)["rating_bursts"]
-        self.assertEqual(len(bursts), 1)
-        self.assertEqual(bursts[0]["count"], 5)
+    def rated(self, n, rating, days=None, **extra):
+        days = days or [f"2026-05-0{i}" for i in range(1, n + 1)]
+        return [dict(review(f"r{i}", f"{OTHER} {i}", "ITviec", d, rating), **extra) for i, d in enumerate(days)]
 
-    def test_four_top_ratings_is_not_a_burst(self):
-        reviews = [review(f"r{i}", f"{OTHER} {i}", "ITviec", f"2026-05-0{i}", 5) for i in range(1, 5)]
-        self.assertEqual(run(reviews)["rating_bursts"], [])
+    def test_five_maximum_ratings_in_a_week_is_a_burst(self):
+        report = run(self.rated(5, 5), rating_scales={"ITviec": 5})
+        self.assertEqual(len(report["rating_bursts"]), 1)
+        self.assertEqual(report["rating_bursts"][0]["count"], 5)
+        self.assertEqual(report["rating_burst_undetermined"], [])
 
-    def test_lower_ratings_never_make_a_burst(self):
-        reviews = [review(f"r{i}", f"{OTHER} {i}", "ITviec", f"2026-05-0{i}", 3) for i in range(1, 7)]
-        self.assertEqual(run(reviews)["rating_bursts"], [])
+    def test_scale_can_be_given_on_each_review(self):
+        report = run(self.rated(5, 10, rating_max=10))
+        self.assertEqual(report["rating_bursts"][0]["rating_max"], 10)
+
+    def test_unknown_scale_is_undetermined_not_guessed(self):
+        report = run(self.rated(5, 5))
+        self.assertEqual(report["rating_bursts"], [])
+        self.assertEqual(report["rating_burst_undetermined"], [{"source": "ITviec", "rated_reviews": 5}])
+        self.assertIn("Burst check not possible for ITviec", dedupe_reviews.render(report))
+
+    def test_five_of_ten_is_not_a_burst(self):
+        report = run(self.rated(5, 5), rating_scales={"ITviec": 10})
+        self.assertEqual(report["rating_bursts"], [])
+        self.assertEqual(report["rating_burst_undetermined"], [])
+
+    def test_four_maximum_ratings_is_not_a_burst(self):
+        self.assertEqual(run(self.rated(4, 5), rating_scales={"ITviec": 5})["rating_bursts"], [])
 
     def test_spread_over_more_than_a_week_is_not_a_burst(self):
         days = ["2026-05-01", "2026-05-03", "2026-05-05", "2026-05-08", "2026-05-10"]
-        reviews = [review(f"r{i}", f"{OTHER} {i}", "ITviec", d, 5) for i, d in enumerate(days)]
-        self.assertEqual(run(reviews)["rating_bursts"], [])
+        self.assertEqual(run(self.rated(5, 5, days), rating_scales={"ITviec": 5})["rating_bursts"], [])
+
+    def test_source_scale_names_compare_without_case(self):
+        self.assertEqual(len(run(self.rated(5, 5), rating_scales={"itviec": 5})["rating_bursts"]), 1)
+
+    def test_burst_wording_is_not_a_verdict(self):
+        text = dedupe_reviews.render(run(self.rated(5, 5), rating_scales={"ITviec": 5}))
+        self.assertIn("not proof they are fake", text)
+        self.assertNotIn("suspicious", text.split("Burst")[1])
+
+    def test_rating_above_the_scale_is_an_input_error(self):
+        with self.assertRaises(dedupe_reviews.InputError):
+            run(self.rated(1, 6), rating_scales={"ITviec": 5})
+
+    def test_two_scales_for_one_source_is_an_input_error(self):
+        reviews = [review("r1", BASE, "ITviec", rating=5), dict(review("r2", OTHER, "ITviec", rating=5), rating_max=10)]
+        with self.assertRaises(dedupe_reviews.InputError):
+            run(reviews, rating_scales={"ITviec": 5})
 
 
 class InputTest(unittest.TestCase):
@@ -140,6 +170,10 @@ class InputTest(unittest.TestCase):
         self.check_error({"reviews": [review("r1", BASE)], "threshold": True})
         self.check_error({"reviews": [dict(review("r1", BASE), rating="5")]})
         self.check_error({"reviews": [review("r1", BASE, source=" ")]})
+        self.check_error({"reviews": [dict(review("r1", BASE), rating_max=0)]})
+        self.check_error({"reviews": [review("r1", BASE)], "rating_scales": {"ITviec": "5"}})
+        self.check_error({"reviews": [review("r1", BASE)], "rating_scales": [5]})
+        self.check_error({"reviews": [review("r1", BASE, rating=-1)]})
 
     def test_accepts_a_plain_list(self):
         self.assertEqual(dedupe_reviews.analyse([review("r1", BASE)])["reviews"], 1)

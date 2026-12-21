@@ -58,7 +58,7 @@ Rules:
 - Each cluster counts once, at the tier of its best original source. In Sources, mark each copy "duplicate of [n]".
 - Reviews on one platform are separate reviews but one publisher. "2 independent publishers" means 2 different platforms or outlets with different clusters.
 - A sudden batch of similar reviews is one cluster until shown otherwise (see suspicious reviews below).
-- With more than a few reviews, run `scripts/dedupe_reviews.py`: it lists near-identical wording (accents, case, links and punctuation ignored, across platforms too) and bursts of 5 or more top ratings on one platform within 7 days. It finds candidates only; the same story told in new words, and same-author signals, still need reading.
+- With more than a few reviews, run `scripts/dedupe_reviews.py`: it lists near-identical wording (accents, case, links and punctuation ignored, across platforms too) and bursts of 5 or more maximum ratings on one platform within 7 days. Give each platform's rating scale (for example 5 stars); without it the script reports the burst check as not possible and never guesses. It finds candidates only; the same story told in new words, and same-author signals, still need reading.
 
 ## Confidence per group
 
@@ -80,6 +80,11 @@ This is confidence in the evidence, not a score for the company.
 ## Recency, suspicious reviews, conflicts
 
 - **Recency:** within 12 months counts fully; 12–36 months is marked as old and counts at half weight in a group score; older than 36 months never counts towards a score but stays in the risk history (see the scoring file). When recent and old evidence disagree, say so and lean on the recent evidence.
-- **Suspicious reviews:** many 5-star reviews in the same week, near-identical wording, or a rating that clearly contradicts the text: flag them, treat them as one cluster, and lower their weight.
+- **Suspicious reviews:** near-identical wording is one cluster (see Independent evidence). A rating that clearly contradicts the review's own text is flagged, and that review counts at lower weight, with the reason stated.
+- **Bursts of maximum ratings** (5 or more on one platform within 7 days, found by the script or by hand):
+  - A burst is a sign to check, not proof that the reviews are fake. Say so in the report.
+  - Do not merge reviews with different content into one cluster only because they were posted at the same time; keep them as separate reviews in Sources.
+  - Until the burst is checked, the reviews in it count as one piece of independent support for any claim they share, so their number alone never raises confidence.
+  - Lower their weight or leave them out only on grounds: signs they are not independent (shared wording, details or author signals) or signs of manipulation (for example the platform or a credible report says reviews were solicited or paid for). State the grounds in the report. Without grounds, the reviews keep their normal weight, still counted as one piece of support.
 - **Two conflicting sources:** first check scope and time (team, role, office, before and after a restructuring). If that does not explain it, lean towards the stronger evidence: higher tier, more recent, more specific (dates, team, amounts), firsthand over secondhand. Name the factors that decided it, keep the weaker side visible in the "Conflicting sources" section, and never drop independent C clusters just because a B source disagrees.
 - **Finding nothing does not mean good:** write "not enough data" instead of concluding the company is clean. A source that could not be accessed is "not checked", never evidence either way.
