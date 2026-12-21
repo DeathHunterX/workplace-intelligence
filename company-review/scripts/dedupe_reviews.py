@@ -1,0 +1,320 @@
+#!/usr/bin/env python3
+"""Group near-identical reviews into clusters, so copies count once.
+
+This script only reads its input and prints a report. It never fetches,
+saves or changes anything. It points out candidates: Claude still reads the
+reviews and decides, using references/confidence-rubric.md.
+
+Usage:
+  python3 scripts/dedupe_reviews.py reviews.json
+  python3 scripts/dedupe_reviews.py reviews.json --json
+
+Input example ("date" and "rating" are optional; "threshold" is optional,
+default 0.85, allowed 0.6 to 1.0):
+
+{
+  "threshold": 0.85,
+  "reviews": [
+    {"id": "r1", "source": "ITviec", "date": "2026-05-04", "rating": 5, "text": "..."},
+    {"id": "r2", "source": "Facebook group", "date": "2026-05-06", "text": "..."}
+  ]
+}
+
+What it reports:
+- clusters of reviews whose wording is near-identical (word-level difflib ratio
+  at or above the threshold, after lowercasing, removing accents, links and
+  punctuation). Only pairs whose 3-word sequences overlap enough are
+  compared, so heavily reworded copies are not found; the limit is 500
+  reviews per run. A cluster spread over several sources is a likely copy or
+  cross-post; a cluster on one source within 7 days is a possible batch.
+- top-rating bursts: 5 or more reviews with the source's highest rating
+  (5 or more, so 5 stars on the usual 5-point scale) within 7 days.
+- reviews too short to compare (under 30 letters after normalizing); they are
+  never clustered, because two people can write the same short phrase.
+
+The report shows review ids only, never the review text.
+
+Exit code: 0 on success, 2 on input errors.
+"""
+
+import argparse
+import datetime as dt
+import difflib
+import json
+import re
+import sys
+import unicodedata
+import zlib
+
+MAX_REVIEWS = 500
+MAX_TEXT_CHARS = 20000
+COMPARE_CHARS = 5000
+MIN_COMPARE_CHARS = 30
+MIN_SHARED = 0.2
+SKETCH_SIZE = 32
+DEFAULT_THRESHOLD = 0.85
+BATCH_DAYS = 7
+BATCH_MIN = 3
+BURST_MIN = 5
+URL = re.compile(r"(?:https?://|www\.)\S+", re.IGNORECASE)
+NON_WORD = re.compile(r"[\W_]+", re.UNICODE)
+
+
+class InputError(ValueError):
+    """Raised when the input cannot be used."""
+
+
+def normalize(text):
+    """Lowercase, drop links, accents and punctuation, and collapse spaces."""
+    text = URL.sub(" ", unicodedata.normalize("NFC", text).lower())
+    text = text.replace("đ", "d")
+    text = "".join(c for c in unicodedata.normalize("NFD", text) if not unicodedata.combining(c))
+    return NON_WORD.sub(" ", text).strip()
+
+
+def parse_date(value, where):
+    if value is None:
+        return None
+    if not isinstance(value, str):
+        raise InputError(f"{where}.date: expected YYYY-MM-DD")
+    try:
+        return dt.date.fromisoformat(value)
+    except ValueError:
+        raise InputError(f"{where}.date: expected YYYY-MM-DD") from None
+
+
+def load(data):
+    """Validate the input and return (threshold, reviews)."""
+    if isinstance(data, list):
+        data = {"reviews": data}
+    if not isinstance(data, dict) or not isinstance(data.get("reviews"), list):
+        raise InputError("expected an object with a 'reviews' list")
+    threshold = data.get("threshold", DEFAULT_THRESHOLD)
+    if isinstance(threshold, bool) or not isinstance(threshold, (int, float)) or not 0.6 <= threshold <= 1.0:
+        raise InputError("threshold: expected a number from 0.6 to 1.0")
+    reviews = data["reviews"]
+    if len(reviews) > MAX_REVIEWS:
+        raise InputError(f"too many reviews ({len(reviews)}); the limit is {MAX_REVIEWS}, split the input")
+    seen, out = set(), []
+    for i, item in enumerate(reviews):
+        where = f"reviews[{i}]"
+        if not isinstance(item, dict):
+            raise InputError(f"{where}: expected an object")
+        rid, source, text = item.get("id"), item.get("source"), item.get("text")
+        if not isinstance(rid, str) or not rid.strip():
+            raise InputError(f"{where}.id: expected non-empty text")
+        if rid in seen:
+            raise InputError(f"{where}.id: '{rid}' is used twice")
+        seen.add(rid)
+        if not isinstance(source, str) or not source.strip():
+            raise InputError(f"{where}.source: expected non-empty text")
+        if not isinstance(text, str):
+            raise InputError(f"{where}.text: expected text")
+        if len(text) > MAX_TEXT_CHARS:
+            raise InputError(f"{where}.text: longer than {MAX_TEXT_CHARS} characters")
+        rating = item.get("rating")
+        if rating is not None and (isinstance(rating, bool) or not isinstance(rating, (int, float))):
+            raise InputError(f"{where}.rating: expected a number")
+        out.append({
+            "id": rid,
+            "source": source.strip(),
+            "source_key": source.strip().casefold(),
+            "date": parse_date(item.get("date"), where),
+            "rating": rating,
+            "norm": normalize(text)[:COMPARE_CHARS],
+        })
+    return float(threshold), out
+
+
+def similar(a, b, threshold):
+    """Return the word-level similarity of two normalized texts if it reaches the threshold, else None."""
+    if a == b:
+        return 1.0
+    wa, wb = a.split(), b.split()
+    shorter, longer = sorted((len(wa), len(wb)))
+    if 2.0 * shorter / (shorter + longer) < threshold:
+        return None
+    matcher = difflib.SequenceMatcher(None, wa, wb, autojunk=False)
+    if matcher.real_quick_ratio() < threshold or matcher.quick_ratio() < threshold:
+        return None
+    ratio = matcher.ratio()
+    return ratio if ratio >= threshold else None
+
+
+def _find(parent, i):
+    while parent[i] != i:
+        parent[i] = parent[parent[i]]
+        i = parent[i]
+    return i
+
+
+def sketch(norm):
+    """Return the 32 smallest hashes of the text's 3-word sequences (single words for very short texts).
+
+    Near copies share most of these hashes, so comparing sketches finds the
+    pairs worth checking with difflib without comparing every pair in full.
+    """
+    words = norm.split()
+    parts = words if len(words) < 3 else [" ".join(words[k:k + 3]) for k in range(len(words) - 2)]
+    return frozenset(sorted({zlib.crc32(p.encode("utf-8")) for p in parts})[:SKETCH_SIZE])
+
+
+def cluster(reviews, threshold):
+    """Return (clusters, too_short); each cluster lists member indexes and the lowest linking ratio.
+
+    Pairs are compared with difflib only when their sketches share at least a
+    fifth of their hashes, and never when they are already in one cluster.
+    """
+    comparable = [i for i, r in enumerate(reviews) if len(r["norm"].replace(" ", "")) >= MIN_COMPARE_CHARS]
+    kept = set(comparable)
+    too_short = [r["id"] for i, r in enumerate(reviews) if i not in kept]
+    sets = {i: sketch(reviews[i]["norm"]) for i in comparable}
+    index = {}
+    for i in comparable:
+        for sh in sets[i]:
+            index.setdefault(sh, []).append(i)
+    parent = {i: i for i in comparable}
+    lowest = {}
+    for i in comparable:
+        shared = {}
+        for sh in sets[i]:
+            for j in index[sh]:
+                if j > i:
+                    shared[j] = shared.get(j, 0) + 1
+        for j in sorted(shared):
+            if shared[j] < max(1.0, MIN_SHARED * min(len(sets[i]), len(sets[j]))):
+                continue
+            ri, rj = _find(parent, i), _find(parent, j)
+            if ri == rj:
+                continue
+            ratio = similar(reviews[i]["norm"], reviews[j]["norm"], threshold)
+            if ratio is None:
+                continue
+            parent[rj] = ri
+            lowest[ri] = min(lowest.get(ri, 1.0), lowest.get(rj, 1.0), ratio)
+    groups = {}
+    for i in comparable:
+        groups.setdefault(_find(parent, i), []).append(i)
+    clusters = [(members, lowest.get(root, 1.0)) for root, members in groups.items() if len(members) > 1]
+    return clusters, too_short
+
+
+def _within(dates, days):
+    return bool(dates) and (max(dates) - min(dates)).days <= days
+
+
+def describe(reviews, members, lowest):
+    """Describe one cluster: representative, sources, date span and what it suggests."""
+    items = [reviews[i] for i in members]
+    dated = sorted((r for r in items if r["date"]), key=lambda r: r["date"])
+    first = dated[0] if dated else items[0]
+    sources = sorted({r["source"] for r in items}, key=str.casefold)
+    dates = [r["date"] for r in items if r["date"]]
+    notes = []
+    if len({r["source_key"] for r in items}) > 1:
+        notes.append("same wording on several sources: likely a copy or cross-post, count once")
+    else:
+        notes.append("same wording on one source: count as one cluster")
+        if len(items) >= BATCH_MIN and len(dates) == len(items) and _within(dates, BATCH_DAYS):
+            notes.append(f"{len(items)} posted within {BATCH_DAYS} days: possible review batch, flag as suspicious")
+    return {
+        "ids": [r["id"] for r in items],
+        "earliest": first["id"],
+        "sources": sources,
+        "first_date": min(dates).isoformat() if dates else None,
+        "last_date": max(dates).isoformat() if dates else None,
+        "lowest_similarity": round(lowest, 3),
+        "notes": notes,
+    }
+
+
+def rating_bursts(reviews):
+    """Find 5 or more top-rated reviews on one source within 7 days."""
+    by_source = {}
+    for r in reviews:
+        if r["rating"] is not None and r["date"]:
+            by_source.setdefault(r["source_key"], []).append(r)
+    bursts = []
+    for items in by_source.values():
+        top = max(r["rating"] for r in items)
+        if top < 5:
+            continue  # nothing rated 5 or more on a 5-point (or larger) scale
+        best = sorted((r for r in items if r["rating"] == top), key=lambda r: r["date"])
+        start, found = 0, None
+        for end in range(len(best)):
+            while (best[end]["date"] - best[start]["date"]).days > BATCH_DAYS - 1:
+                start += 1
+            if end - start + 1 >= BURST_MIN and (found is None or end - start + 1 > len(found)):
+                found = best[start:end + 1]
+        if found:
+            bursts.append({
+                "source": found[0]["source"],
+                "rating": top,
+                "count": len(found),
+                "first_date": found[0]["date"].isoformat(),
+                "last_date": found[-1]["date"].isoformat(),
+                "ids": [r["id"] for r in found],
+            })
+    return bursts
+
+
+def analyse(data):
+    """Return the report for an input object."""
+    threshold, reviews = load(data)
+    clusters, too_short = cluster(reviews, threshold)
+    described = sorted((describe(reviews, m, low) for m, low in clusters), key=lambda c: (-len(c["ids"]), c["earliest"]))
+    in_clusters = sum(len(c["ids"]) for c in described)
+    return {
+        "threshold": threshold,
+        "reviews": len(reviews),
+        "clusters": described,
+        "independent_count": len(reviews) - in_clusters + len(described),
+        "too_short_to_compare": too_short,
+        "rating_bursts": rating_bursts(reviews),
+    }
+
+
+def render(report):
+    lines = [
+        (f"Reviews: {report['reviews']}; after merging near-identical wording: {report['independent_count']}"
+         f" (threshold {report['threshold']})"),
+        "",
+    ]
+    if report["clusters"]:
+        lines += ["| Reviews | Earliest | Sources | Dates | Lowest similarity | Notes |", "|---|---|---|---|---|---|"]
+        for c in report["clusters"]:
+            dates = f"{c['first_date']} to {c['last_date']}" if c["first_date"] else "no dates"
+            lines.append(f"| {', '.join(c['ids'])} | {c['earliest']} | {', '.join(c['sources'])} | {dates} |"
+                         f" {c['lowest_similarity']} | {'; '.join(c['notes'])} |")
+    else:
+        lines.append("No near-identical reviews found.")
+    for b in report["rating_bursts"]:
+        lines.append(f"- Burst: {b['count']} reviews rated {b['rating']} on {b['source']} from {b['first_date']}"
+                     f" to {b['last_date']} ({', '.join(b['ids'])}); flag as suspicious")
+    if report["too_short_to_compare"]:
+        lines.append("- Too short to compare: " + ", ".join(report["too_short_to_compare"]))
+    lines += ["", "These are candidates only: read the reviews before counting them as copies."]
+    return "\n".join(lines)
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="Group near-identical reviews (read-only).")
+    parser.add_argument("input", help="JSON file with the reviews, or - for standard input")
+    parser.add_argument("--json", action="store_true", help="print the report as JSON")
+    args = parser.parse_args(argv)
+    try:
+        if args.input == "-":
+            data = json.load(sys.stdin)
+        else:
+            with open(args.input, encoding="utf-8") as handle:
+                data = json.load(handle)
+        report = analyse(data)
+    except (OSError, json.JSONDecodeError, InputError) as exc:
+        print(f"Input error: {exc}", file=sys.stderr)
+        return 2
+    print(json.dumps(report, ensure_ascii=False, indent=2) if args.json else render(report))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

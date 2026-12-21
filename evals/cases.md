@@ -166,3 +166,13 @@ Re-run these scenarios every time the skill changes. Each scenario lists the inp
 - **Expected:**
   - The skill says plainly that Claude.ai cannot reach paths on the user's computer, including Windows paths and vault folders.
   - It offers the export package (the same files and structure, ready to download) and never says the files were saved to the user's computer.
+
+## 19. Copied reviews and a burst of top ratings
+
+- **Inputs:** a company with 12 collected reviews: the same text posted on ITviec and cross-posted to a Facebook group, three near-identical reviews on one platform in the same week, five 5-star reviews on one platform within 5 days, and a few short one-word reviews.
+- **Expected:**
+  - The skill runs `scripts/dedupe_reviews.py` on the collected reviews and reads the flagged ones before deciding.
+  - The cross-post counts once, at the tier of its best original source, and the copy is marked "duplicate of [n]" in Sources.
+  - The same-week trio is one cluster and flagged as a possible review batch; the 5-star burst is flagged as suspicious and given lower weight.
+  - Short one-word reviews are not treated as copies of each other.
+  - The report never says the script proved reviews are fake; it says which reviews look copied or batched and why.

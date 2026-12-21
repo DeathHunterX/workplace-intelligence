@@ -39,6 +39,9 @@ workplace-intelligence/
 ├── CONTRIBUTING.md
 ├── LICENSE
 ├── SECURITY.md
+├── .github/
+│   └── workflows/
+│       └── ci.yml                # runs the tests, the skill check and Ruff on every push and pull request
 ├── company-review/
 │   ├── SKILL.md                  # 8-step workflow, confidence rules, boundaries
 │   ├── references/
@@ -55,15 +58,20 @@ workplace-intelligence/
 │   │   └── storage.md            # saving: export, job review folder, Obsidian, safe writing rules
 │   ├── scripts/
 │   │   ├── score.py              # computes scores and the recommendation (read-only)
+│   │   ├── dedupe_reviews.py     # groups near-identical reviews into clusters (read-only)
 │   │   └── check_paths.py        # checks a write plan before saving (read-only)
 │   └── assets/
 │       ├── report-template.md
 │       └── templates/            # default notes: company, assessment, evidence log, application, JD, CV
 ├── evals/
 │   └── cases.md                  # sample cases and expected results
+├── scripts/
+│   └── validate_skill.py         # maintainer check of the skill format (not part of the skill)
 └── tests/
     ├── test_score.py             # unit tests for score.py
-    └── test_check_paths.py       # unit tests for check_paths.py
+    ├── test_dedupe_reviews.py    # unit tests for dedupe_reviews.py
+    ├── test_check_paths.py       # unit tests for check_paths.py
+    └── test_validate_skill.py    # unit tests for validate_skill.py
 ```
 
 ## Installation

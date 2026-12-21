@@ -1,7 +1,7 @@
 ---
 name: company-review
 description: Review a company before applying, interviewing or accepting an offer. Use when the user asks things like "công ty X có ổn không", "review công ty X", "có nên nhận offer của X", "should I join X", or sends a JD/offer (and optionally a CV) together with a company name. Returns a sourced report with warning signs, a workplace score, a risk level, a recommendation with its reasons, questions to ask the recruiter, and, with a CV, a role-fit assessment.
-compatibility: Needs web search and web fetch. In Claude.ai, code execution must be on to use skills, and web search must be on. The Claude API has no network access, so research cannot run there. Scoring runs scripts/score.py with Python 3 (standard library only). Saving files needs Claude Code; Claude.ai offers a download instead.
+compatibility: Needs web search and web fetch. In Claude.ai, code execution must be on to use skills, and web search must be on. The Claude API has no network access, so research cannot run there. The scripts (scoring, review clusters, save checks) need Python 3, standard library only. Saving files needs Claude Code; Claude.ai offers a download instead.
 ---
 
 # Company review before applying
@@ -70,6 +70,8 @@ Quick mode: prioritise group 1 (legal), warning signs, and enough information to
 
 Apply `references/confidence-rubric.md`: group claims into independent clusters (copies and cross-posts count once), then rate each group's confidence, check scope and recency before treating two sources as conflicting, and work out the overall confidence. Gather every negative signal into the warning-sign list using `references/red-flags.md` (Critical, then High, then Warning), noting for each whether it touches the user's priorities, and keep source integrity flags in their own list.
 
+When you have more than a few reviews, put them in a JSON file and run `scripts/dedupe_reviews.py` to find near-identical wording (also across platforms) and bursts of top ratings. It only points out candidates and never prints review text, so read the flagged reviews before counting them as one cluster.
+
 Finding nothing does not mean the company is fine. Write "not enough data" instead of concluding the company is clean.
 
 ### 5. Compare the JD, the offer and the CV
@@ -134,6 +136,7 @@ The skill assesses companies, not people. The reason: users may share the report
 | `references/compensation-vn.md` | Steps 3 and 5: pay and benefit items, where claims come from, legal minimums, intern and probation pay, gross or net |
 | `references/engineering-career.md` | Step 3, group 7: engineering signals, outsourcing models, career path, AI tools |
 | `references/confidence-rubric.md` | Steps 3 and 4: source tiers, claim types, scope, independent evidence, confidence, conflicts |
+| `scripts/dedupe_reviews.py` | Step 4: group near-identical reviews into clusters and find bursts of top ratings; it only reads its input file |
 | `references/offer-checklist-vn.md` | Step 5, when the user sends an offer |
 | `references/career-fit.md` | Step 5, when the user sends a CV: JD requirements, matching on real ability, gaps, Role Fit Score, interview preparation, CV privacy |
 | `references/scoring.md` | Step 6: weights, group scores, Critical states, score caps, recommendation conditions |

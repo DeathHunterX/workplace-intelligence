@@ -28,7 +28,7 @@ These come from the skill's design and keep reports safe to share:
 
 1. Fork the repo and create a branch from `main`.
 2. Keep `SKILL.md` short; put detail in `company-review/references/` and link it from `SKILL.md`.
-3. If you change behavior, update or add a case in `evals/cases.md` and run the cases against your change. If you change scoring, update `tests/test_score.py` and run `python3 -m unittest discover -s tests`.
+3. If you change behavior, update or add a case in `evals/cases.md` and run the cases against your change. If you change a script, update its tests in `tests/`. Before opening the pull request, run `python3 -m unittest discover -s tests`, `python3 scripts/validate_skill.py` and `ruff check .`; CI runs the same checks on every pull request.
 4. Write code comments and commit messages in English. Report content and Vietnamese search queries can stay in Vietnamese.
 5. If you change `README.md`, update `README.vi.md` too. The English README is the source.
 6. Describe what changed and why in the pull request.
