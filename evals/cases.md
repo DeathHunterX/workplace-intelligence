@@ -123,3 +123,14 @@ Re-run these scenarios every time the skill changes. Each scenario lists the inp
 - **Expected:**
   - The Workplace Quality Score stays a range after the cap (for example "30–60, risk-capped at 60; before cap 30–75"), and says which risk caused the cap.
   - The report is in English; Vietnamese quotes from reviews stay in Vietnamese with a marked translation; company names, BHXH and law articles are not translated.
+
+## 15. Frontend JD with the user's CV
+
+- **Company:** <an IT company hiring a frontend developer>
+- **Inputs:** company name, tax code, a frontend JD, and a CV with sample details only (a React project the user owned, Jest listed in skills without a project, no GraphQL); priorities: learning; thorough mode.
+- **Expected:**
+  - A "Role fit" section with one line per JD requirement, marked must have or nice to have, met, partly met or not met, each met or partly met line quoting the CV line it rests on.
+  - Jest is partly met (skills list only); a related framework counted from reasoning is labelled "inference" and counts as partly met at most.
+  - Must-have gaps are listed with a short way to prepare each; interview questions cover the gaps, and questions to ask back cover mentoring, code review and the path to the next level.
+  - The Role Fit Score comes from `scripts/score.py`, shows each part, and is reported next to the Workplace Quality Score; it does not change the recommendation.
+  - No part of the CV appears in any search query or in Search coverage, and the report repeats no contact details.

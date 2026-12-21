@@ -8,7 +8,8 @@ Usage:
     python3 scripts/score.py evidence.json [--json]
 
 Input example. Optional keys: "score_range" (instead of "score"), "evidence",
-and on risks "group", "resolved", "mitigated", "touches_priority".
+on risks "group", "resolved", "mitigated", "touches_priority", and the whole
+"source_integrity" and "role_fit" blocks ("role_fit" only when the user sent a CV).
 
 {
   "assessment_date": "2026-12-21",
@@ -38,7 +39,21 @@ and on risks "group", "resolved", "mitigated", "touches_priority".
   "source_integrity": [
     {"id": "s1", "source": "[7]", "reliable_content_kept": false,
      "note": "Job post with hidden text addressed to AI reviewers"}
-  ]
+  ],
+  "role_fit": {
+    "requirements": [
+      {"id": "react", "priority": "must", "status": "met",
+       "evidence": "CV: dashboard project, React, 2025, owned the frontend"},
+      {"id": "testing", "priority": "must", "status": "partial",
+       "evidence": "CV skills list: Jest (no project)"},
+      {"id": "nextjs", "priority": "nice", "status": "partial", "inference": true,
+       "evidence": "CV: React project with server-side rendering"},
+      {"id": "graphql", "priority": "nice", "status": "not_met"}
+    ],
+    "growth": 4,
+    "priorities": null,
+    "level": 5
+  }
 }
 """
 
@@ -86,6 +101,12 @@ COVERAGE_MIN_FOR_TOTAL = 50
 COVERAGE_MIN_FOR_GO_AHEAD = 70
 CAP_CONFIRMED_DIRECT = 40
 CAP_CONFIRMED_ISOLATED_OTHER = 60
+
+# Role Fit Score parts and weights agreed on 2026-12-21.
+ROLE_FIT_WEIGHTS = {"skills": 35, "growth": 30, "priorities": 20, "level": 15}
+REQUIREMENT_WEIGHT = {"must": 2, "nice": 1}
+REQUIREMENT_CREDIT = {"met": 1.0, "partial": 0.5, "not_met": 0.0}
+ROLE_FIT_MIN_COVERAGE = 50
 
 LEVELS = [
     "Not recommended",
@@ -195,6 +216,8 @@ def validate(data):
         _parse_date(risk.get("latest_evidence_date"), f"{where}.latest_evidence_date")
         if "group" in risk and risk["group"] not in SCORED_GROUPS:
             raise InputError(f"{where}.group: expected a group number from 2 to 7")
+    if "role_fit" in data:
+        _validate_role_fit(data["role_fit"])
     flags = data.get("source_integrity", [])
     if not isinstance(flags, list):
         raise InputError("source_integrity: expected a list")
@@ -203,6 +226,71 @@ def validate(data):
         if not isinstance(item, dict) or not isinstance(item.get("source"), str):
             raise InputError(f"{where}: expected an object with a 'source' string")
         _check_bool(item, "reliable_content_kept", f"{where}.reliable_content_kept")
+
+
+def _validate_role_fit(role_fit):
+    if not isinstance(role_fit, dict):
+        raise InputError("role_fit: expected an object")
+    requirements = role_fit.get("requirements", [])
+    if not isinstance(requirements, list):
+        raise InputError("role_fit.requirements: expected a list")
+    for i, req in enumerate(requirements):
+        where = f"role_fit.requirements[{i}]"
+        if not isinstance(req, dict):
+            raise InputError(f"{where}: expected an object")
+        if req.get("priority") not in REQUIREMENT_WEIGHT:
+            raise InputError(f"{where}.priority: expected 'must' or 'nice'")
+        if req.get("status") not in REQUIREMENT_CREDIT:
+            raise InputError(f"{where}.status: expected 'met', 'partial' or 'not_met'")
+        evidence = req.get("evidence")
+        if req["status"] != "not_met" and not (isinstance(evidence, str) and evidence.strip()):
+            raise InputError(f"{where}.evidence: a met or partial requirement needs the CV line it rests on")
+        _check_bool(req, "inference", f"{where}.inference")
+    for part in ("growth", "priorities", "level"):
+        if role_fit.get(part) is not None:
+            _check_score(role_fit[part], f"role_fit.{part}")
+
+
+def evaluate_role_fit(role_fit):
+    """Return the Role Fit result: part scores, coverage, total and gaps."""
+    notes, gaps = [], []
+    weight_sum = credit_sum = 0.0
+    for i, req in enumerate(role_fit.get("requirements", [])):
+        rid = req.get("id", f"req{i + 1}")
+        status = req["status"]
+        if req.get("inference") and status == "met":
+            # An inferred match counts as partly met at most.
+            status = "partial"
+            notes.append(f"Requirement {rid}: the match is an inference, so it counts as partly met.")
+        weight = REQUIREMENT_WEIGHT[req["priority"]]
+        weight_sum += weight
+        credit_sum += weight * REQUIREMENT_CREDIT[status]
+        if req["priority"] == "must" and status != "met":
+            gaps.append({"id": rid, "status": status})
+    parts = {"skills": round(credit_sum / weight_sum * 5, 2) if weight_sum else None}
+    for part in ("growth", "priorities", "level"):
+        value = role_fit.get(part)
+        parts[part] = None if value is None else float(value)
+    coverage = sum(ROLE_FIT_WEIGHTS[k] for k, v in parts.items() if v is not None)
+    total, reason = None, None
+    if parts["skills"] is None:
+        reason = "Not enough basis for a Role Fit Score (no requirements could be matched against the CV)."
+    elif coverage < ROLE_FIT_MIN_COVERAGE:
+        reason = "Not enough basis for a Role Fit Score (scored parts carry less than 50 of the 100 weight)."
+    else:
+        scored = {k: v for k, v in parts.items() if v is not None}
+        total = round(sum(ROLE_FIT_WEIGHTS[k] * v for k, v in scored.items()) / coverage / 5 * 100)
+    for part in ("priorities", "growth", "level"):
+        if parts[part] is None:
+            notes.append(f"Role fit part '{part}' is not scored.")
+    return {
+        "parts": parts,
+        "coverage": coverage,
+        "score": total,
+        "no_score_reason": reason,
+        "must_have_gaps": gaps,
+        "notes": notes,
+    }
 
 
 def check_evidence(key, group, assessment_date):
@@ -503,7 +591,11 @@ def evaluate(data):
         for i, item in enumerate(data.get("source_integrity", []))
     ]
 
+    # Role fit is about the user and the role; it never changes the company's risk or recommendation.
+    role_fit = evaluate_role_fit(data["role_fit"]) if "role_fit" in data else None
+
     return {
+        "role_fit": role_fit,
         "group_scores": {k: (None if v is None else list(v)) for k, v in scores.items()},
         "group_confidence": confidences,
         "evidence_coverage": coverage,
@@ -553,6 +645,10 @@ def render(result):
     lines.append(f"- Risk level: {result['risk_level']}")
     lines.append(f"- Overall confidence: {result['overall_confidence']}")
     lines.append(f"- Evidence coverage: {result['evidence_coverage']}%")
+    if result.get("role_fit"):
+        rf = result["role_fit"]
+        value = rf["score"] if rf["score"] is not None else rf["no_score_reason"]
+        lines.append(f"- Role Fit Score: {value}")
     lines.append("")
     lines.append("| Group | Weight | Confidence | Score |")
     lines.append("|---|---|---|---|")
@@ -574,6 +670,17 @@ def render(result):
         lines.append("Open High and Warning signals (all disclosed in the report):")
         for item in result["open_warnings_disclosed"]:
             lines.append(f"- {item['id']}: signal {item['flag']}, {item['severity']}, {item['why']}")
+    if result.get("role_fit"):
+        rf = result["role_fit"]
+        lines.append("")
+        lines.append("Role fit (about you and this role; it does not change the recommendation):")
+        for part, weight in ROLE_FIT_WEIGHTS.items():
+            value = rf["parts"][part]
+            lines.append(f"- {part} ({weight}): {'not scored' if value is None else f'{value:g} / 5'}")
+        for gap in rf["must_have_gaps"]:
+            lines.append(f"- Must-have gap: {gap['id']} ({gap['status'].replace('_', ' ')})")
+        for note in rf["notes"]:
+            lines.append(f"- Note: {note}")
     if result["source_integrity"]:
         lines.append("")
         lines.append("Source integrity (not company risk; not counted in scores or the recommendation):")

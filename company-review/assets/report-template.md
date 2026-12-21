@@ -9,6 +9,7 @@
 - Workplace Quality Score: <0–100, or a range; one number only when both ends are equal> | Not enough basis for an overall score (<reason>) — <if a cap applies: "risk-capped at <cap>; before cap <range>", and which risk caused it>
 - Risk level: none | warning | high | critical suspected | critical confirmed (isolated) | critical confirmed (systemic or role's team)
 - Conclusion: <2–3 sentences, tied to the user's priorities; mention every critical warning sign>
+- Role Fit Score (only with a CV): <0–100> | Not enough basis for a Role Fit Score (<reason>) — about you and this role; it does not change the recommendation
 - Overall confidence: High | Medium | Low (<reason: groups High / Low, recency>) — evidence coverage <n>%
 - Fit with priorities: <WLB / learning / salary ...>: good | mixed | concerning | not enough data
 
@@ -38,6 +39,18 @@
 ## Offer review (only when the user sends an offer)
 - <clause> — <why it is worth asking about> — <suggested question>
 
+## Role fit (only when the user sends a CV)
+- CV version: <cv-v1 | unnamed version>, read <YYYY-MM-DD>
+
+| JD requirement | Priority | Status | CV evidence |
+|---|---|---|---|
+| <requirement> | must have \| nice to have | met \| partly met \| not met | "<CV line, in its original language>" <(inference), if so> |
+
+- Gaps: <must-have requirement not met or partly met> — <a short way to prepare> — <worth raising in the interview: yes | no>
+- Role Fit Score: skills <n>/5, growth path <n>/5 | not scored, fit with priorities <n>/5 | not scored, level <n>/5 | not scored
+- Likely interview questions: <question> — <what a good answer shows>
+- Questions to ask back: <team, mentoring, code review, path to the next level>
+
 ## Conflicting sources
 - <Source A says X, source B says Y> — <scope and dates of each> — how the skill weighed them and which factors decided it
 
@@ -58,6 +71,7 @@
 You are the one who decides. (Keep this line at the end of the Summary.)
 Quick mode: keep only Summary, Warning signs, Legal entity profile, JD comparison, Questions to ask the recruiter and Search coverage.
 With an offer: add the "Offer review" section.
+With a CV: add the "Role fit" section; quote only the CV lines used as evidence, never contact or ID details.
 Language: write in the user's language (default Vietnamese) and translate these headings.
 Keep proper nouns, technical terms and quoted evidence in their original form; add a marked
 translation after a quote when the languages differ.

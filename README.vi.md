@@ -24,9 +24,12 @@ Skill chấm điểm môi trường làm việc từ bằng chứng đã ghi l�
 | Offer letter / điều khoản hợp đồng | Không |
 | Vị trí, cấp bậc, địa điểm | Không |
 | Ưu tiên cá nhân (học hỏi, WLB, lương, remote) | Không |
+| CV (text, Markdown, PDF hoặc DOCX) | Không |
 | Chế độ nhanh hoặc kỹ | Không |
 
 Nguồn cần đăng nhập (LinkedIn, Glassdoor, nhóm Facebook) thì bạn tự xem rồi dán nội dung vào; skill không tự đăng nhập.
+
+CV của bạn chỉ dùng để đối chiếu với JD trong cùng phiên: không bao giờ được đưa vào truy vấn tìm kiếm và không được gửi tới dịch vụ bên ngoài.
 
 ## Cấu trúc
 
@@ -48,6 +51,7 @@ workplace-intelligence/
 │   │   ├── confidence-rubric.md  # source tiers, claim types, scope, independence, conflicts
 │   │   ├── compensation-vn.md    # pay and benefits, legal minimums, intern pay, gross/net
 │   │   ├── engineering-career.md # engineering signals, outsourcing models, career path
+│   │   ├── career-fit.md         # CV against the JD: gaps, Role Fit Score, interview preparation
 │   │   ├── offer-checklist-vn.md # offer clauses worth asking about
 │   │   └── scoring.md            # weights, group rubric, Critical states, caps, recommendation rules
 │   ├── scripts/

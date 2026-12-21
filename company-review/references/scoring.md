@@ -23,7 +23,7 @@ Use in step 6, after evidence is logged and rated (steps 3–5). The report keep
 | Risk level | Is there a serious risk, and is it confirmed or only suspected? | none, warning, high, critical suspected, critical confirmed (isolated), critical confirmed (systemic or role's team) |
 | Confidence of the conclusion | How far can the conclusion be trusted? | High, Medium, Low, plus evidence coverage in % |
 
-Never merge them into one number, and never let a score hide a risk. Resolved signals are listed but do not count in the risk level.
+Never merge them into one number, and never let a score hide a risk. When the user sends a CV, the Role Fit Score (`references/career-fit.md`) is reported next to these three and never changes the risk level or the recommendation. Resolved signals are listed but do not count in the risk level.
 
 ## Group scores and weights
 

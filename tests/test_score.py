@@ -383,6 +383,85 @@ class EvidenceSufficiencyTest(unittest.TestCase):
         self.assertTrue(any("not checked by the script" in n for n in result["notes"]))
 
 
+def req(rid, priority="must", status="met", evidence="CV: project line", **extra):
+    item = {"id": rid, "priority": priority, "status": status}
+    if evidence is not None:
+        item["evidence"] = evidence
+    item.update(extra)
+    return item
+
+
+class RoleFitTest(unittest.TestCase):
+    def test_weights_sum_to_100(self):
+        self.assertEqual(sum(score.ROLE_FIT_WEIGHTS.values()), 100)
+
+    def test_must_have_counts_twice(self):
+        role_fit = {"requirements": [req("a", "must", "met"), req("b", "nice", "not_met", evidence=None)],
+                    "growth": 5, "priorities": 5, "level": 5}
+        result = score.evaluate(case(role_fit=role_fit))["role_fit"]
+        # skills = 2 / 3 of full credit = 3.33 / 5
+        self.assertAlmostEqual(result["parts"]["skills"], 3.33, places=2)
+        self.assertEqual(result["score"], round((35 * 3.33 + 30 * 5 + 20 * 5 + 15 * 5) / 100 / 5 * 100))
+
+    def test_keyword_only_is_partial_and_listed_as_gap(self):
+        role_fit = {"requirements": [req("jest", "must", "partial", evidence="CV skills list: Jest")],
+                    "growth": 4, "level": 4}
+        result = score.evaluate(case(role_fit=role_fit))["role_fit"]
+        self.assertEqual(result["parts"]["skills"], 2.5)
+        self.assertEqual(result["must_have_gaps"], [{"id": "jest", "status": "partial"}])
+
+    def test_inferred_match_counts_as_partial(self):
+        role_fit = {"requirements": [req("next", "must", "met", inference=True)], "growth": 4, "level": 4}
+        result = score.evaluate(case(role_fit=role_fit))["role_fit"]
+        self.assertEqual(result["parts"]["skills"], 2.5)
+        self.assertTrue(any("inference" in n for n in result["notes"]))
+
+    def test_missing_priorities_are_not_scored_not_guessed(self):
+        role_fit = {"requirements": [req("a")], "growth": 4, "level": 5}
+        result = score.evaluate(case(role_fit=role_fit))["role_fit"]
+        self.assertIsNone(result["parts"]["priorities"])
+        self.assertEqual(result["coverage"], 80)
+        self.assertIsNotNone(result["score"])
+
+    def test_no_requirements_means_not_enough_basis(self):
+        result = score.evaluate(case(role_fit={"requirements": [], "growth": 4, "level": 5}))["role_fit"]
+        self.assertIsNone(result["score"])
+        self.assertIn("Not enough basis", result["no_score_reason"])
+
+    def test_low_coverage_means_not_enough_basis(self):
+        result = score.evaluate(case(role_fit={"requirements": [req("a")]}))["role_fit"]
+        self.assertEqual(result["coverage"], 35)
+        self.assertIsNone(result["score"])
+        self.assertEqual(result["parts"]["skills"], 5.0)
+
+    def test_role_fit_never_changes_recommendation(self):
+        weak = {"requirements": [req("a", "must", "not_met", evidence=None)], "growth": 0, "priorities": 0, "level": 0}
+        result = score.evaluate(case(role_fit=weak))
+        self.assertEqual(result["role_fit"]["score"], 0)
+        self.assertEqual(result["recommendation"], "Go ahead")
+        self.assertEqual(result["workplace_quality_score"], [85, 85])
+
+    def test_no_cv_means_no_role_fit(self):
+        result = score.evaluate(case())
+        self.assertIsNone(result["role_fit"])
+        self.assertNotIn("Role Fit", score.render(result))
+
+    def test_rejects_met_without_evidence(self):
+        with self.assertRaises(score.InputError):
+            score.evaluate(case(role_fit={"requirements": [req("a", evidence=None)]}))
+
+    def test_rejects_bad_priority(self):
+        with self.assertRaises(score.InputError):
+            score.evaluate(case(role_fit={"requirements": [req("a", priority="maybe")]}))
+
+    def test_render_shows_parts_and_gaps(self):
+        role_fit = {"requirements": [req("ts", "must", "not_met", evidence=None)], "growth": 3, "level": 3}
+        text = score.render(score.evaluate(case(role_fit=role_fit)))
+        self.assertIn("Role Fit Score", text)
+        self.assertIn("priorities (20): not scored", text)
+        self.assertIn("Must-have gap: ts (not met)", text)
+
+
 class InputTest(unittest.TestCase):
     def test_rejects_bad_confidence(self):
         data = case()

@@ -22,9 +22,12 @@ The skill scores the workplace from logged evidence, keeps the score, the risk l
 | Offer letter / contract terms | No |
 | Position, level, location | No |
 | Personal priorities (learning, WLB, salary, remote) | No |
+| CV (text, Markdown, PDF or DOCX) | No |
 | Mode: quick or thorough | No |
 
 For sources that require sign-in (LinkedIn, Glassdoor, Facebook groups), view them yourself and paste the content in; the skill never signs in.
+
+Your CV is used only to compare with the JD in the same session: it never goes into a web search and is never sent to an outside service.
 
 ## Structure
 
@@ -46,6 +49,7 @@ workplace-intelligence/
 │   │   ├── confidence-rubric.md  # source tiers, claim types, scope, independence, conflicts
 │   │   ├── compensation-vn.md    # pay and benefits, legal minimums, intern pay, gross/net
 │   │   ├── engineering-career.md # engineering signals, outsourcing models, career path
+│   │   ├── career-fit.md         # CV against the JD: gaps, Role Fit Score, interview preparation
 │   │   ├── offer-checklist-vn.md # offer clauses worth asking about
 │   │   └── scoring.md            # weights, group rubric, Critical states, caps, recommendation rules
 │   ├── scripts/
