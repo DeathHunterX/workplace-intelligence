@@ -186,18 +186,6 @@ class RecommendationTest(unittest.TestCase):
         result = score.evaluate(data)
         self.assertEqual(result["recommendation"], "Think carefully")
 
-    def test_two_warnings(self):
-        result = score.evaluate(case(risks=[risk(8, scope="isolated"), risk(9, scope="isolated")]))
-        self.assertEqual(result["recommendation"], "Think carefully")
-
-    def test_one_warning(self):
-        result = score.evaluate(case(risks=[risk(8, scope="isolated")]))
-        self.assertEqual(result["recommendation"], "Continue but clarify first")
-
-    def test_source_only_warning_does_not_count(self):
-        result = score.evaluate(case(risks=[risk(11, scope="isolated")]))
-        self.assertEqual(result["recommendation"], "Go ahead")
-
     def test_unknown_role_team(self):
         result = score.evaluate(case(role_team_known=False))
         self.assertEqual(result["recommendation"], "Continue but clarify first")
@@ -209,6 +197,190 @@ class RecommendationTest(unittest.TestCase):
         result = score.evaluate(data)
         self.assertGreaterEqual(result["workplace_quality_score"][0], 75)
         self.assertEqual(result["recommendation"], "Continue but clarify first")
+
+
+class HighAndWarningTest(unittest.TestCase):
+    def test_verified_high_not_mitigated_thinks_carefully(self):
+        result = score.evaluate(case(risks=[risk(8, scope="isolated")]))
+        self.assertEqual(result["risk_level"], "high")
+        self.assertEqual(result["recommendation"], "Think carefully")
+
+    def test_unverified_high_needs_clarifying(self):
+        result = score.evaluate(case(risks=[risk(8, status="suspected", scope="isolated", sources=1)]))
+        self.assertEqual(result["recommendation"], "Continue but clarify first")
+
+    def test_mitigated_high_still_blocks_go_ahead(self):
+        result = score.evaluate(case(risks=[risk(8, scope="isolated", mitigated=True)]))
+        self.assertEqual(result["recommendation"], "Continue but clarify first")
+
+    def test_resolved_high_does_not_block(self):
+        result = score.evaluate(case(risks=[risk(8, scope="isolated", resolved=True)]))
+        self.assertEqual(result["recommendation"], "Go ahead")
+        self.assertEqual(result["risk_level"], "none")
+        self.assertEqual(len(result["risks"]), 1)
+
+    def test_minor_warning_allows_go_ahead_and_is_disclosed(self):
+        result = score.evaluate(case(risks=[risk(9, scope="isolated", touches_priority=False)]))
+        self.assertEqual(result["recommendation"], "Go ahead")
+        self.assertEqual(result["risk_level"], "warning")
+        disclosed = result["open_warnings_disclosed"]
+        self.assertEqual([d["id"] for d in disclosed], ["r9"])
+        self.assertIn("does not touch", disclosed[0]["why"])
+
+    def test_mitigated_priority_warning_allows_go_ahead(self):
+        result = score.evaluate(case(risks=[risk(10, scope="isolated", touches_priority=True, mitigated=True)]))
+        self.assertEqual(result["recommendation"], "Go ahead")
+        self.assertEqual(result["open_warnings_disclosed"][0]["why"], "mitigated")
+
+    def test_one_priority_warning_needs_clarifying(self):
+        result = score.evaluate(case(risks=[risk(9, scope="isolated", touches_priority=True)]))
+        self.assertEqual(result["recommendation"], "Continue but clarify first")
+
+    def test_unknown_priority_counts_as_touching(self):
+        result = score.evaluate(case(risks=[risk(9, scope="isolated")]))
+        self.assertEqual(result["recommendation"], "Continue but clarify first")
+
+    def test_two_priority_warnings_think_carefully(self):
+        risks = [risk(9, scope="isolated", touches_priority=True), risk(10, scope="isolated", touches_priority=True)]
+        result = score.evaluate(case(risks=risks))
+        self.assertEqual(result["recommendation"], "Think carefully")
+
+    def test_many_minor_warnings_do_not_block(self):
+        risks = [risk(9, scope="isolated", touches_priority=False), risk(10, scope="isolated", touches_priority=False)]
+        result = score.evaluate(case(risks=risks))
+        self.assertEqual(result["recommendation"], "Go ahead")
+        self.assertEqual(len(result["open_warnings_disclosed"]), 2)
+
+    def test_only_signal_8_is_high(self):
+        self.assertEqual(score.HIGH_FLAGS, {8})
+
+    def test_signal_7_is_a_warning(self):
+        minor = score.evaluate(case(risks=[risk(7, scope="isolated", touches_priority=False)]))
+        self.assertEqual(minor["risks"][0]["severity"], "warning")
+        self.assertEqual(minor["recommendation"], "Go ahead")
+        priority = score.evaluate(case(risks=[risk(7, scope="isolated", touches_priority=True)]))
+        self.assertEqual(priority["recommendation"], "Continue but clarify first")
+
+    def test_resolved_critical_no_cap(self):
+        result = score.evaluate(case(risks=[risk(4, resolved=True)]))
+        self.assertIsNone(result["cap_applied"])
+        self.assertEqual(result["group_scores"]["4"], [4.0, 4.0])
+        self.assertEqual(result["recommendation"], "Go ahead")
+
+
+class GroupLimitTest(unittest.TestCase):
+    def test_direct_verified_high_limits_group_to_one(self):
+        result = score.evaluate(case(risks=[risk(8, scope="systemic")]))
+        self.assertEqual(result["group_scores"]["3"], [1.0, 1.0])
+        self.assertTrue(any("limits the score" in n for n in result["notes"]))
+
+    def test_direct_verified_warning_limits_group_to_three(self):
+        data = case(risks=[risk(10, scope="isolated", same_team=True, touches_priority=False)])
+        data["groups"]["4"]["score"] = 5
+        result = score.evaluate(data)
+        self.assertEqual(result["group_scores"]["4"], [3.0, 3.0])
+
+    def test_mitigated_warning_does_not_limit_group(self):
+        data = case(risks=[risk(10, scope="isolated", same_team=True, mitigated=True)])
+        data["groups"]["4"]["score"] = 5
+        result = score.evaluate(data)
+        self.assertEqual(result["group_scores"]["4"], [5.0, 5.0])
+
+    def test_other_team_warning_does_not_limit_group(self):
+        data = case(risks=[risk(10, scope="isolated", same_team=False)])
+        data["groups"]["4"]["score"] = 5
+        result = score.evaluate(data)
+        self.assertEqual(result["group_scores"]["4"], [5.0, 5.0])
+
+
+class CapRangeTest(unittest.TestCase):
+    def test_cap_keeps_a_range(self):
+        self.assertEqual(score.apply_cap((30, 70), 40), ((30, 40), True))
+
+    def test_cap_on_both_ends(self):
+        self.assertEqual(score.apply_cap((50, 70), 40), ((40, 40), True))
+
+    def test_cap_that_changes_nothing(self):
+        self.assertEqual(score.apply_cap((30, 35), 40), ((30, 35), False))
+
+    def test_format_keeps_range_and_says_capped(self):
+        result = {"workplace_quality_score": [30, 40], "workplace_quality_score_before_cap": [30, 70],
+                  "cap_applied": 40, "cap_changed_score": True, "no_total_reason": None}
+        self.assertEqual(score.format_total(result), "30–40 (risk-capped at 40; before cap 30–70)")
+
+    def test_format_single_number_only_when_ends_equal(self):
+        result = {"workplace_quality_score": [40, 40], "workplace_quality_score_before_cap": [50, 70],
+                  "cap_applied": 40, "cap_changed_score": True, "no_total_reason": None}
+        self.assertEqual(score.format_total(result), "40 (risk-capped at 40; before cap 50–70)")
+
+    def test_evaluate_keeps_range_under_cap(self):
+        # Isolated confirmed Critical caps at 60; a wide range in group 5 crosses it.
+        data = case(risks=[risk(5, scope="isolated", same_team=False)])
+        data["groups"]["5"] = {"confidence": "Medium", "score_range": [0, 5]}
+        data["groups"]["7"]["score"] = 1
+        result = score.evaluate(data)
+        low, high = result["workplace_quality_score"]
+        before = result["workplace_quality_score_before_cap"]
+        self.assertLess(low, high)
+        self.assertEqual(high, 60)
+        self.assertGreater(before[1], 60)
+        self.assertTrue(result["cap_changed_score"])
+        self.assertIn("risk-capped at 60", score.render(result))
+
+    def test_cap_noted_even_when_score_is_lower(self):
+        data = case(risks=[risk(5, scope="isolated", same_team=False)])
+        for key in score.SCORED_GROUPS:
+            data["groups"][key]["score"] = 2
+        result = score.evaluate(data)
+        self.assertFalse(result["cap_changed_score"])
+        self.assertIn("risk cap 60 applies", score.format_total(result))
+
+
+class SourceIntegrityTest(unittest.TestCase):
+    def test_flag_11_is_rejected_as_company_risk(self):
+        with self.assertRaises(score.InputError):
+            score.evaluate(case(risks=[risk(11, scope="isolated")]))
+
+    def test_source_integrity_is_listed_but_does_not_count(self):
+        data = case(source_integrity=[{"id": "s1", "source": "[7]", "reliable_content_kept": False}])
+        result = score.evaluate(data)
+        self.assertEqual(result["recommendation"], "Go ahead")
+        self.assertEqual(result["risk_level"], "none")
+        self.assertEqual(result["source_integrity"][0]["source"], "[7]")
+        self.assertIn("not company risk", score.render(result))
+
+
+class EvidenceSufficiencyTest(unittest.TestCase):
+    def test_social_only_evidence_is_not_enough(self):
+        data = case()
+        data["groups"]["5"]["evidence"] = {"best_tier": "C", "independent_clusters": 5, "publishers": 3}
+        result = score.evaluate(data)
+        self.assertIsNone(result["group_scores"]["5"])
+        self.assertEqual(result["group_confidence"]["5"], "Low")
+
+    def test_two_reviews_on_one_platform_are_not_enough(self):
+        data = case()
+        data["groups"]["6"]["evidence"] = {"best_tier": "B2", "independent_clusters": 2, "publishers": 1}
+        result = score.evaluate(data)
+        self.assertIsNone(result["group_scores"]["6"])
+
+    def test_three_reviews_on_one_platform_are_enough_but_not_high(self):
+        data = case()
+        data["groups"]["7"]["evidence"] = {"best_tier": "B2", "independent_clusters": 3, "publishers": 1}
+        result = score.evaluate(data)
+        self.assertEqual(result["group_scores"]["7"], [5.0, 5.0])
+        self.assertEqual(result["group_confidence"]["7"], "Medium")
+
+    def test_evidence_older_than_36_months_is_not_enough(self):
+        data = case()
+        data["groups"]["2"]["evidence"] = {"best_tier": "B1", "independent_clusters": 2, "publishers": 2,
+                                           "newest_evidence_date": "2023-06-01"}
+        result = score.evaluate(data)
+        self.assertIsNone(result["group_scores"]["2"])
+
+    def test_groups_without_evidence_summary_are_listed(self):
+        result = score.evaluate(case())
+        self.assertTrue(any("not checked by the script" in n for n in result["notes"]))
 
 
 class InputTest(unittest.TestCase):
@@ -233,6 +405,16 @@ class InputTest(unittest.TestCase):
     def test_rejects_unknown_flag(self):
         with self.assertRaises(score.InputError):
             score.evaluate(case(risks=[risk(12)]))
+
+    def test_rejects_mitigated_critical(self):
+        with self.assertRaises(score.InputError):
+            score.evaluate(case(risks=[risk(4, mitigated=True)]))
+
+    def test_rejects_bad_tier(self):
+        data = case()
+        data["groups"]["2"]["evidence"] = {"best_tier": "Z", "independent_clusters": 1, "publishers": 1}
+        with self.assertRaises(score.InputError):
+            score.evaluate(data)
 
     def test_rejects_bad_date(self):
         with self.assertRaises(score.InputError):

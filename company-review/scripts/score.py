@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """Compute scores, risk level and recommendation for a company review.
 
-Implements the rules in references/scoring.md. Read-only: it reads one JSON
-file and prints the result. Standard library only.
+Implements the rules in references/scoring.md and references/red-flags.md.
+Read-only: it reads one JSON file and prints the result. Standard library only.
 
 Usage:
     python3 scripts/score.py evidence.json [--json]
 
-Input example (all keys shown; "score_range", "group", "team" are optional):
+Input example. Optional keys: "score_range" (instead of "score"), "evidence",
+and on risks "group", "resolved", "mitigated", "touches_priority".
 
 {
   "assessment_date": "2026-12-21",
@@ -17,7 +18,9 @@ Input example (all keys shown; "score_range", "group", "team" are optional):
   "role_team_known": true,
   "groups": {
     "1": {"confidence": "High"},
-    "2": {"confidence": "Medium", "score": 4},
+    "2": {"confidence": "Medium", "score": 4,
+          "evidence": {"best_tier": "B1", "independent_clusters": 2, "publishers": 2,
+                       "newest_evidence_date": "2026-09-01"}},
     "3": {"confidence": "Low"},
     "4": {"confidence": "High", "score": 3},
     "5": {"confidence": "Medium", "score_range": [2, 4]},
@@ -27,7 +30,14 @@ Input example (all keys shown; "score_range", "group", "team" are optional):
   "risks": [
     {"id": "r1", "flag": 3, "status": "confirmed", "scope": "systemic",
      "same_team_as_role": null, "independent_sources": 1,
-     "latest_evidence_date": "2026-05-10"}
+     "latest_evidence_date": "2026-05-10"},
+    {"id": "r2", "flag": 10, "status": "confirmed", "scope": "isolated",
+     "same_team_as_role": true, "independent_sources": 1,
+     "latest_evidence_date": "2026-12-01", "touches_priority": false}
+  ],
+  "source_integrity": [
+    {"id": "s1", "source": "[7]", "reliable_content_kept": false,
+     "note": "Job post with hidden text addressed to AI reviewers"}
   ]
 }
 """
@@ -39,22 +49,38 @@ from datetime import date
 
 # Weights agreed on 2026-12-21. Group 1 (legal) is a gate and has no weight.
 WEIGHTS = {"2": 10, "3": 15, "4": 15, "5": 25, "6": 10, "7": 25}
+GROUP_NAMES = {
+    "1": "Legal status",
+    "2": "Business and leadership",
+    "3": "Staff stability",
+    "4": "Pay and benefits",
+    "5": "Culture and management",
+    "6": "Hiring process",
+    "7": "Engineering and growth",
+}
 CORE_GROUPS = ("5", "7")  # culture and management, engineering and growth
 SCORED_GROUPS = tuple(WEIGHTS)
 CONFIDENCE_ORDER = {"Low": 0, "Medium": 1, "High": 2}
+CONFIDENCE_NAMES = {v: k for k, v in CONFIDENCE_ORDER.items()}
 
-# Warning signs 1-6 in references/red-flags.md are Critical; 7-11 are Warning.
+# Company signals in references/red-flags.md. Source integrity flags are separate.
 CRITICAL_FLAGS = {1, 2, 3, 4, 5, 6}
-WARNING_FLAGS = {7, 8, 9, 10, 11}
+HIGH_FLAGS = {8}  # agreed on 2026-12-21: only signal 8 is High
+WARNING_FLAGS = {7, 9, 10}
+COMPANY_FLAGS = CRITICAL_FLAGS | HIGH_FLAGS | WARNING_FLAGS
 # Flags about the legal entity itself are always systemic.
 ENTITY_LEVEL_FLAGS = {1, 3}
-# Flag 11 is about a source, not the company: it never counts in the recommendation.
-SOURCE_ONLY_FLAGS = {11}
-# Default group for each flag, used to force a group score to 0.
+# Default group for each flag, used for group score limits.
 FLAG_GROUP = {2: "6", 3: "4", 4: "4", 5: "5", 6: "4", 8: "3", 9: "6", 10: "4"}
+# Highest group score allowed while an open, direct signal sits in the group.
+GROUP_LIMIT = {"critical": 0, "high": 1, "warning": 3}
 
-# A Critical is current only if its newest evidence is within this many days (24 months).
+TIERS = ("A", "B1", "B2", "C", "D", "H")
+
+# A Critical is current only if its newest evidence is within 24 months.
 CURRENT_EVIDENCE_DAYS = 730
+# Evidence older than 36 months never counts towards a score.
+SCORING_WINDOW_DAYS = 1095
 
 COVERAGE_MIN_FOR_TOTAL = 50
 COVERAGE_MIN_FOR_GO_AHEAD = 70
@@ -87,9 +113,30 @@ def _check_score(value, field):
     return float(value)
 
 
+def _check_count(value, field):
+    if not isinstance(value, int) or isinstance(value, bool) or value < 0:
+        raise InputError(f"{field}: expected a whole number of 0 or more")
+
+
+def _check_bool(container, key, field, allow_null=False):
+    allowed = (True, False, None) if allow_null else (True, False)
+    if key in container and container[key] not in allowed:
+        raise InputError(f"{field}: expected true or false" + (" or null" if allow_null else ""))
+
+
+def _validate_evidence(evidence, field):
+    if not isinstance(evidence, dict):
+        raise InputError(f"{field}: expected an object")
+    if evidence.get("best_tier") not in TIERS:
+        raise InputError(f"{field}.best_tier: expected one of {', '.join(TIERS)}")
+    _check_count(evidence.get("independent_clusters"), f"{field}.independent_clusters")
+    _check_count(evidence.get("publishers"), f"{field}.publishers")
+    if "newest_evidence_date" in evidence:
+        _parse_date(evidence["newest_evidence_date"], f"{field}.newest_evidence_date")
+
+
 def validate(data):
-    """Check the input and return a list of non-fatal notes."""
-    notes = []
+    """Check the input shape and raise InputError on the first problem."""
     if not isinstance(data, dict):
         raise InputError("top level: expected a JSON object")
     _parse_date(data.get("assessment_date"), "assessment_date")
@@ -104,6 +151,8 @@ def validate(data):
             raise InputError(f"groups.{key}: missing; give at least its confidence")
         if group.get("confidence") not in CONFIDENCE_ORDER:
             raise InputError(f"groups.{key}.confidence: expected High, Medium or Low")
+        if "evidence" in group:
+            _validate_evidence(group["evidence"], f"groups.{key}.evidence")
         if key == "1":
             continue
         if "score" in group and "score_range" in group:
@@ -118,11 +167,6 @@ def validate(data):
             high = _check_score(rng[1], f"groups.{key}.score_range[1]")
             if low > high:
                 raise InputError(f"groups.{key}.score_range: low is above high")
-            if group["confidence"] == "High":
-                notes.append(f"Group {key}: a score range means an unexplained conflict, so confidence is lowered to Medium.")
-        has_score = "score" in group or "score_range" in group
-        if group["confidence"] == "Low" and has_score:
-            notes.append(f"Group {key}: confidence is Low, so its score is ignored (not enough data).")
     risks = data.get("risks", [])
     if not isinstance(risks, list):
         raise InputError("risks: expected a list")
@@ -131,27 +175,99 @@ def validate(data):
         if not isinstance(risk, dict):
             raise InputError(f"{where}: expected an object")
         flag = risk.get("flag")
-        if flag not in CRITICAL_FLAGS | WARNING_FLAGS:
-            raise InputError(f"{where}.flag: expected a warning sign number from 1 to 11")
+        if flag == 11:
+            raise InputError(f"{where}.flag: instructions aimed at AI tools are a source integrity flag; list them under source_integrity")
+        if flag not in COMPANY_FLAGS:
+            raise InputError(f"{where}.flag: expected a company signal number from 1 to 10")
         if risk.get("status") not in ("confirmed", "suspected"):
             raise InputError(f"{where}.status: expected 'confirmed' or 'suspected'")
         if risk.get("scope") not in ("systemic", "isolated"):
             raise InputError(f"{where}.scope: expected 'systemic' or 'isolated'")
-        if risk.get("same_team_as_role") not in (True, False, None):
-            raise InputError(f"{where}.same_team_as_role: expected true, false or null")
+        _check_bool(risk, "same_team_as_role", f"{where}.same_team_as_role", allow_null=True)
+        _check_bool(risk, "touches_priority", f"{where}.touches_priority", allow_null=True)
+        _check_bool(risk, "resolved", f"{where}.resolved")
+        _check_bool(risk, "mitigated", f"{where}.mitigated")
+        if risk.get("mitigated") and flag in CRITICAL_FLAGS:
+            raise InputError(f"{where}.mitigated: applies to High and Warning signals only; a Critical can only be resolved")
         sources = risk.get("independent_sources")
         if not isinstance(sources, int) or isinstance(sources, bool) or sources < 1:
             raise InputError(f"{where}.independent_sources: expected a whole number of 1 or more")
         _parse_date(risk.get("latest_evidence_date"), f"{where}.latest_evidence_date")
         if "group" in risk and risk["group"] not in SCORED_GROUPS:
             raise InputError(f"{where}.group: expected a group number from 2 to 7")
-    return notes
+    flags = data.get("source_integrity", [])
+    if not isinstance(flags, list):
+        raise InputError("source_integrity: expected a list")
+    for i, item in enumerate(flags):
+        where = f"source_integrity[{i}]"
+        if not isinstance(item, dict) or not isinstance(item.get("source"), str):
+            raise InputError(f"{where}: expected an object with a 'source' string")
+        _check_bool(item, "reliable_content_kept", f"{where}.reliable_content_kept")
+
+
+def check_evidence(key, group, assessment_date):
+    """Return (effective confidence, note or None) after the sufficiency rules."""
+    confidence = group["confidence"]
+    evidence = group.get("evidence")
+    if evidence is None:
+        return confidence, None
+    tier = evidence["best_tier"]
+    clusters = evidence["independent_clusters"]
+    publishers = evidence["publishers"]
+    sufficient = (tier in ("A", "B1") and clusters >= 1) or (
+        tier == "B2" and (clusters >= 3 or publishers >= 2)
+    )
+    reason = None
+    if not sufficient:
+        reason = f"best tier {tier}, {clusters} cluster(s), {publishers} publisher(s)"
+    if "newest_evidence_date" in evidence:
+        age = (assessment_date - date.fromisoformat(evidence["newest_evidence_date"])).days
+        if age > SCORING_WINDOW_DAYS:
+            sufficient = False
+            reason = "all evidence is older than 36 months"
+    if not sufficient:
+        return "Low", f"Group {key}: evidence is not sufficient ({reason}), so it is not enough data."
+    high_ok = tier == "A" or (tier in ("B1", "B2") and publishers >= 2)
+    if confidence == "High" and not high_ok:
+        return "Medium", f"Group {key}: High confidence needs an A source or 2 or more B publishers, so it is lowered to Medium."
+    return confidence, None
+
+
+def effective_confidences(groups, assessment_date):
+    """Apply the evidence and range rules to each group's confidence."""
+    result, notes, unchecked = {}, [], []
+    for key in ("1",) + SCORED_GROUPS:
+        group = groups[key]
+        confidence, note = check_evidence(key, group, assessment_date)
+        if note:
+            notes.append(note)
+        has_score = "score" in group or "score_range" in group
+        if key != "1" and "score_range" in group and confidence == "High":
+            confidence = "Medium"
+            notes.append(f"Group {key}: a score range means an unexplained conflict, so confidence is lowered to Medium.")
+        if key != "1" and has_score and group["confidence"] == "Low":
+            notes.append(f"Group {key}: confidence is Low, so its score is ignored (not enough data).")
+        if key != "1" and has_score and confidence != "Low" and "evidence" not in group:
+            unchecked.append(key)
+        result[key] = confidence
+    if unchecked:
+        notes.append(
+            "Evidence sufficiency was not checked by the script for groups "
+            + ", ".join(unchecked)
+            + " (no evidence summary given); check them by hand against the group rubric."
+        )
+    return result, notes
 
 
 def classify_risk(risk, assessment_date):
     """Return the effective state of one risk after the 24-month and scope rules."""
     flag = risk["flag"]
-    severity = "critical" if flag in CRITICAL_FLAGS else "warning"
+    if flag in CRITICAL_FLAGS:
+        severity = "critical"
+    elif flag in HIGH_FLAGS:
+        severity = "high"
+    else:
+        severity = "warning"
     scope = "systemic" if flag in ENTITY_LEVEL_FLAGS else risk["scope"]
     age_days = (assessment_date - date.fromisoformat(risk["latest_evidence_date"])).days
     historical = age_days > CURRENT_EVIDENCE_DAYS
@@ -160,6 +276,7 @@ def classify_risk(risk, assessment_date):
         # Historical Critical: suspected, needs re-verification; remediation not verified.
         status = "suspected"
     direct = scope == "systemic" or risk.get("same_team_as_role") is True
+    touches = risk.get("touches_priority")
     return {
         "id": risk.get("id", f"flag-{flag}"),
         "flag": flag,
@@ -170,30 +287,43 @@ def classify_risk(risk, assessment_date):
         "direct": direct,
         "independent_sources": risk["independent_sources"],
         "group": risk.get("group", FLAG_GROUP.get(flag)),
-        "counts_for_recommendation": flag not in SOURCE_ONLY_FLAGS,
+        "resolved": bool(risk.get("resolved", False)),
+        "mitigated": bool(risk.get("mitigated", False)),
+        # Unknown counts as touching a priority (the cautious reading).
+        "touches_priority": touches is not False,
     }
 
 
-def overall_confidence(groups, mode):
-    levels = [CONFIDENCE_ORDER[groups[k]["confidence"]] for k in ("1", "4", "5")]
-    result = min(levels)
-    low_groups = sum(1 for k in ("1",) + SCORED_GROUPS if groups[k]["confidence"] == "Low")
+def overall_confidence(confidences, mode):
+    result = min(CONFIDENCE_ORDER[confidences[k]] for k in ("1", "4", "5"))
+    low_groups = sum(1 for k in confidences if confidences[k] == "Low")
     if low_groups >= 4 or mode == "quick":
         result = min(result, CONFIDENCE_ORDER["Medium"])
-    return {v: k for k, v in CONFIDENCE_ORDER.items()}[result]
+    return CONFIDENCE_NAMES[result]
 
 
-def group_scores(groups, risks):
-    """Return {group: (low, high) or None} after confidence and Critical rules."""
-    forced_zero = {
-        r["group"]
-        for r in risks
-        if r["severity"] == "critical" and r["status"] == "confirmed" and r["direct"] and r["group"]
-    }
-    result = {}
+def _group_limit(risk):
+    """Return the group score limit an open risk sets, or None."""
+    if risk["resolved"] or not risk["direct"] or not risk["group"]:
+        return None
+    if risk["status"] != "confirmed":
+        return None
+    if risk["severity"] != "critical" and risk["mitigated"]:
+        return None
+    return GROUP_LIMIT[risk["severity"]]
+
+
+def group_scores(groups, confidences, risks):
+    """Return ({group: (low, high) or None}, notes) after confidence and signal rules."""
+    limits = {}
+    for r in risks:
+        limit = _group_limit(r)
+        if limit is not None and limit < limits.get(r["group"], (6, None))[0]:
+            limits[r["group"]] = (limit, r)
+    result, notes = {}, []
     for key in SCORED_GROUPS:
         group = groups[key]
-        if group["confidence"] == "Low":
+        if confidences[key] == "Low":
             result[key] = None
             continue
         if "score_range" in group:
@@ -203,10 +333,13 @@ def group_scores(groups, risks):
         else:
             result[key] = None
             continue
-        if key in forced_zero:
-            low = high = 0.0
+        if key in limits:
+            limit, r = limits[key]
+            if high > limit:
+                notes.append(f"Group {key}: open {r['severity']} signal {r['id']} limits the score to at most {limit}.")
+                low, high = min(low, limit), limit
         result[key] = (low, high)
-    return result
+    return result, notes
 
 
 def weighted_total(scores):
@@ -219,42 +352,64 @@ def weighted_total(scores):
     return (round(low), round(high))
 
 
+def apply_cap(total, cap):
+    """Cap each end of a (low, high) range separately; return (capped, changed)."""
+    if total is None or cap is None:
+        return total, False
+    capped = (min(total[0], cap), min(total[1], cap))
+    return capped, capped != total
+
+
+def _label(r):
+    if r["severity"] == "critical":
+        if r["historical"]:
+            return "Historical Critical (remediation not verified)"
+        return "Suspected Critical" if r["status"] == "suspected" else "Confirmed Critical"
+    state = "verified" if r["status"] == "confirmed" else "unverified"
+    return f"{'High' if r['severity'] == 'high' else 'Warning'} signal ({state})"
+
+
 def evaluate(data):
-    notes = validate(data)
+    validate(data)
     assessment_date = date.fromisoformat(data["assessment_date"])
     groups = data["groups"]
     mode = data.get("mode", "thorough")
     risks = [classify_risk(r, assessment_date) for r in data.get("risks", [])]
+    open_risks = [r for r in risks if not r["resolved"]]
 
-    scores = group_scores(groups, risks)
+    confidences, notes = effective_confidences(groups, assessment_date)
+    scores, limit_notes = group_scores(groups, confidences, risks)
+    notes.extend(limit_notes)
     coverage = sum(WEIGHTS[k] for k, v in scores.items() if v is not None)
-    confidence = overall_confidence(groups, mode)
-    if any("score_range" in groups[k] for k in SCORED_GROUPS if scores[k] is not None) and confidence == "High":
-        confidence = "Medium"
+    confidence = overall_confidence(confidences, mode)
 
     entity_ok = data.get("registration_found", True) and data.get("operating", True)
-    critical = [r for r in risks if r["severity"] == "critical"]
+    critical = [r for r in open_risks if r["severity"] == "critical"]
     confirmed_direct = [r for r in critical if r["status"] == "confirmed" and r["direct"]]
     confirmed_isolated = [r for r in critical if r["status"] == "confirmed" and not r["direct"]]
     suspected_multi = [r for r in critical if r["status"] == "suspected" and r["independent_sources"] >= 2]
     suspected_single = [r for r in critical if r["status"] == "suspected" and r["independent_sources"] < 2]
-    warnings = [r for r in risks if r["severity"] == "warning" and r["counts_for_recommendation"]]
     confirmed_pay_to_get_job = [r for r in critical if r["flag"] == 2 and r["status"] == "confirmed"]
+    high = [r for r in open_risks if r["severity"] == "high"]
+    high_blocking = [r for r in high if r["status"] == "confirmed" and not r["mitigated"]]
+    high_to_clarify = [r for r in high if r not in high_blocking]
+    warnings = [r for r in open_risks if r["severity"] == "warning"]
+    priority_warnings = [r for r in warnings if r["touches_priority"] and not r["mitigated"]]
+    minor_warnings = [r for r in warnings if r not in priority_warnings]
 
     # Total score: never created from a Critical, never when data is not enough.
-    total, total_reason, cap = None, None, None
+    total, total_reason, cap, before_cap, cap_changed = None, None, None, None, False
     if not entity_ok:
         total_reason = "No business registration found, or the company stopped operating."
     elif coverage < COVERAGE_MIN_FOR_TOTAL or confidence == "Low":
         total_reason = "Not enough basis for an overall score (coverage below 50% or overall confidence Low)."
     else:
-        total = weighted_total(scores)
+        before_cap = weighted_total(scores)
         if confirmed_direct:
             cap = CAP_CONFIRMED_DIRECT
         elif confirmed_isolated:
             cap = CAP_CONFIRMED_ISOLATED_OTHER
-        if cap is not None and total is not None:
-            total = (min(total[0], cap), min(total[1], cap))
+        total, cap_changed = apply_cap(before_cap, cap)
 
     if confirmed_direct:
         risk_level = "critical confirmed (systemic or role's team)"
@@ -262,6 +417,8 @@ def evaluate(data):
         risk_level = "critical confirmed (isolated)"
     elif critical:
         risk_level = "critical suspected"
+    elif high:
+        risk_level = "high"
     elif warnings:
         risk_level = "warning"
     else:
@@ -275,32 +432,37 @@ def evaluate(data):
         if not entity_ok:
             reasons.append("No business registration found, or the company stopped operating.")
         for r in confirmed_direct:
-            reasons.append(f"Confirmed Critical {r['id']} (warning sign {r['flag']}) is {'systemic' if r['scope'] == 'systemic' else 'in the role team'}.")
+            where = "systemic" if r["scope"] == "systemic" else "in the role team"
+            reasons.append(f"Confirmed Critical {r['id']} (signal {r['flag']}) is {where}.")
         for r in confirmed_pay_to_get_job:
             reasons.append(f"Confirmed request for candidates to pay money ({r['id']}).")
     elif coverage < COVERAGE_MIN_FOR_TOTAL or confidence == "Low":
         level = "Not enough basis"
         reasons.append(f"Evidence coverage {coverage}% and overall confidence {confidence}.")
-    elif (confirmed_isolated or suspected_multi or len(warnings) >= 2
+    elif (confirmed_isolated or suspected_multi or high_blocking or len(priority_warnings) >= 2
           or any(v is not None and v[1] <= 2 for v in core.values())):
         level = "Think carefully"
         for r in confirmed_isolated:
             reasons.append(f"Confirmed Critical {r['id']} is isolated in another or unknown team.")
         for r in suspected_multi:
-            label = "Historical Critical (remediation not verified)" if r["historical"] else "Suspected Critical"
-            reasons.append(f"{label} {r['id']} from {r['independent_sources']} independent sources.")
-        if len(warnings) >= 2:
-            reasons.append(f"{len(warnings)} Warning signs.")
+            reasons.append(f"{_label(r)} {r['id']} from {r['independent_sources']} independent sources.")
+        for r in high_blocking:
+            reasons.append(f"{_label(r)} {r['id']} is open and not mitigated.")
+        if len(priority_warnings) >= 2:
+            ids = ", ".join(r["id"] for r in priority_warnings)
+            reasons.append(f"{len(priority_warnings)} Warning signals touch the user's priorities and are not mitigated ({ids}).")
         for k, v in core.items():
             if v is not None and v[1] <= 2:
                 reasons.append(f"Group {k} has clearly negative evidence (score {v[1]:g} or lower).")
     else:
         to_clarify = []
         for r in suspected_single:
-            label = "Historical Critical (remediation not verified)" if r["historical"] else "Suspected Critical"
-            to_clarify.append(f"{label} {r['id']} from 1 source.")
-        if len(warnings) == 1:
-            to_clarify.append("One Warning sign.")
+            to_clarify.append(f"{_label(r)} {r['id']} from 1 source.")
+        for r in high_to_clarify:
+            why = "mitigated" if r["mitigated"] else "not verified"
+            to_clarify.append(f"{_label(r)} {r['id']} is open ({why}).")
+        for r in priority_warnings:
+            to_clarify.append(f"Warning signal {r['id']} touches the user's priorities and is not mitigated.")
         for k, v in core.items():
             if v is None:
                 to_clarify.append(f"Group {k} has not enough data.")
@@ -308,8 +470,6 @@ def evaluate(data):
                 to_clarify.append(f"Group {k} is mixed or below 4.")
         if not data.get("role_team_known", True):
             to_clarify.append("The role's team is unknown.")
-        if confidence == "Low":
-            to_clarify.append("Overall confidence is Low.")
         if coverage < COVERAGE_MIN_FOR_GO_AHEAD:
             to_clarify.append(f"Evidence coverage {coverage}% is below 70%.")
         if to_clarify:
@@ -317,17 +477,46 @@ def evaluate(data):
             reasons.extend(to_clarify)
         else:
             level = "Go ahead"
-            reasons.append("No Critical or Warning signs, confidence Medium or High, coverage 70% or more, groups 5 and 7 scored 4 or higher.")
+            reasons.append(
+                "No open Critical or High signal, no unmitigated Warning that touches the user's priorities, "
+                "confidence Medium or High, coverage 70% or more, groups 5 and 7 scored 4 or higher."
+            )
+
+    # Every open Warning or High signal is disclosed, whatever the level.
+    disclosed = []
+    for r in high + warnings:
+        if r in minor_warnings:
+            why = "mitigated" if r["mitigated"] else "does not touch the user's priorities"
+        elif r in priority_warnings:
+            why = "touches the user's priorities"
+        else:
+            why = "mitigated" if r["mitigated"] else ("verified" if r["status"] == "confirmed" else "not verified")
+        disclosed.append({"id": r["id"], "flag": r["flag"], "severity": r["severity"], "why": why})
+
+    source_integrity = [
+        {
+            "id": item.get("id", f"s{i + 1}"),
+            "source": item["source"],
+            "reliable_content_kept": bool(item.get("reliable_content_kept", False)),
+            "note": item.get("note", ""),
+        }
+        for i, item in enumerate(data.get("source_integrity", []))
+    ]
 
     return {
         "group_scores": {k: (None if v is None else list(v)) for k, v in scores.items()},
+        "group_confidence": confidences,
         "evidence_coverage": coverage,
         "overall_confidence": confidence,
         "workplace_quality_score": None if total is None else list(total),
+        "workplace_quality_score_before_cap": None if before_cap is None or cap is None else list(before_cap),
         "no_total_reason": total_reason,
         "cap_applied": cap,
+        "cap_changed_score": cap_changed,
         "risk_level": risk_level,
         "risks": risks,
+        "open_warnings_disclosed": disclosed,
+        "source_integrity": source_integrity,
         "recommendation": level,
         "recommendation_reasons": reasons,
         "notes": notes,
@@ -341,32 +530,61 @@ def _fmt_range(value):
     return f"{low:g}" if low == high else f"{low:g}–{high:g}"
 
 
+def format_total(result):
+    """Return the Workplace Quality Score line, saying when a risk cap applies."""
+    if result["workplace_quality_score"] is None:
+        return result["no_total_reason"]
+    text = _fmt_range(result["workplace_quality_score"])
+    cap = result["cap_applied"]
+    if cap is None:
+        return text
+    before = _fmt_range(result["workplace_quality_score_before_cap"])
+    if result["cap_changed_score"]:
+        return f"{text} (risk-capped at {cap}; before cap {before})"
+    return f"{text} (risk cap {cap} applies; the score is already at or below it)"
+
+
 def render(result):
     lines = ["# Scoring result", ""]
     lines.append(f"- Recommendation: {result['recommendation']}")
     for reason in result["recommendation_reasons"]:
         lines.append(f"  - {reason}")
-    if result["workplace_quality_score"] is None:
-        lines.append(f"- Workplace Quality Score: {result['no_total_reason']}")
-    else:
-        cap = f" (capped at {result['cap_applied']})" if result["cap_applied"] else ""
-        lines.append(f"- Workplace Quality Score: {_fmt_range(result['workplace_quality_score'])}{cap}")
+    lines.append(f"- Workplace Quality Score: {format_total(result)}")
     lines.append(f"- Risk level: {result['risk_level']}")
     lines.append(f"- Overall confidence: {result['overall_confidence']}")
     lines.append(f"- Evidence coverage: {result['evidence_coverage']}%")
     lines.append("")
-    lines.append("| Group | Weight | Score |")
-    lines.append("|---|---|---|")
+    lines.append("| Group | Weight | Confidence | Score |")
+    lines.append("|---|---|---|---|")
     for key in SCORED_GROUPS:
-        lines.append(f"| {key} | {WEIGHTS[key]} | {_fmt_range(result['group_scores'][key])} |")
+        lines.append(
+            f"| {key}. {GROUP_NAMES[key]} | {WEIGHTS[key]} | {result['group_confidence'][key]} "
+            f"| {_fmt_range(result['group_scores'][key])} |"
+        )
     lines.append("")
     for risk in result["risks"]:
         state = risk["status"]
         if risk["historical"] and risk["severity"] == "critical":
             state = "historical, remediation not verified"
-        lines.append(f"- Risk {risk['id']}: warning sign {risk['flag']}, {risk['severity']}, {state}, {risk['scope']}")
-    for note in result["notes"]:
-        lines.append(f"- Note: {note}")
+        extra = [x for x, on in (("resolved", risk["resolved"]), ("mitigated", risk["mitigated"])) if on]
+        suffix = f", {', '.join(extra)}" if extra else ""
+        lines.append(f"- Risk {risk['id']}: signal {risk['flag']}, {risk['severity']}, {state}, {risk['scope']}{suffix}")
+    if result["open_warnings_disclosed"]:
+        lines.append("")
+        lines.append("Open High and Warning signals (all disclosed in the report):")
+        for item in result["open_warnings_disclosed"]:
+            lines.append(f"- {item['id']}: signal {item['flag']}, {item['severity']}, {item['why']}")
+    if result["source_integrity"]:
+        lines.append("")
+        lines.append("Source integrity (not company risk; not counted in scores or the recommendation):")
+        for item in result["source_integrity"]:
+            kept = "reliable content kept" if item["reliable_content_kept"] else "source dropped"
+            note = f", {item['note']}" if item["note"] else ""
+            lines.append(f"- {item['id']}: {item['source']}, {kept}{note}")
+    if result["notes"]:
+        lines.append("")
+        for note in result["notes"]:
+            lines.append(f"- Note: {note}")
     lines.append("")
     lines.append("You are the one who decides.")
     return "\n".join(lines)

@@ -40,14 +40,14 @@ workplace-intelligence/
 │   ├── SKILL.md                  # 6-step workflow, confidence rules, boundaries
 │   ├── references/
 │   │   ├── criteria.md           # 7 criteria groups, questions, signals, search queries
-│   │   ├── red-flags.md          # warning signs shown at the top of the report
+│   │   ├── red-flags.md          # warning signs (Critical, High, Warning) and source integrity flags
 │   │   ├── sources-vn.md         # Vietnamese sources, how to look up, limits
 │   │   ├── sources-global.md     # international sources (FDI / multinational)
 │   │   ├── confidence-rubric.md  # source tiers, claim types, scope, independence, conflicts
 │   │   ├── compensation-vn.md    # pay and benefits, legal minimums, intern pay, gross/net
 │   │   ├── engineering-career.md # engineering signals, outsourcing models, career path
 │   │   ├── offer-checklist-vn.md # offer clauses worth asking about
-│   │   └── scoring.md            # weights, Critical states, score caps, recommendation rules
+│   │   └── scoring.md            # weights, group rubric, Critical states, caps, recommendation rules
 │   ├── scripts/
 │   │   └── score.py              # computes scores and the recommendation (read-only)
 │   └── assets/
