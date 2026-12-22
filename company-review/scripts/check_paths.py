@@ -34,7 +34,8 @@ Plan:
     {"path": "companies/0000000000-example-co/evidence-log.md", "kind": "evidence_log", "action": "append"},
     {"path": "companies/0000000000-example-co/assessments/2026-12-21.md", "kind": "assessment",
      "action": "new_version", "write_to": "companies/0000000000-example-co/assessments/2026-12-21.md"},
-    {"path": "cv/cv-v1.md", "kind": "cv", "action": "new_version", "cv_consent": true}
+    {"path": "cv/cv-v1.md", "kind": "cv", "action": "new_version", "cv_consent": true,
+     "write_to": "cv/cv-v1.md"}
   ]
 }
 

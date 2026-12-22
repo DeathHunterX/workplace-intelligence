@@ -87,6 +87,8 @@ workplace-intelligence/
 | Claude.ai | Code execution turned on (needed for any skill) and web search turned on |
 | Claude API | Not supported: the API has no network access, so the skill cannot research |
 
+The scripts in `company-review/scripts/` (scoring, review clusters, save checks) need Python 3, standard library only. Claude.ai's code execution provides it; in Claude Code, `python3` must be installed.
+
 The skill answers in chat. It saves files only when you ask, and only after you approve the exact list of files: it never overwrites or deletes a file and never writes outside the folder you chose. Saving to your own folders or Obsidian vault works in Claude Code; in Claude.ai the skill gives you files to download instead.
 
 ## Usage

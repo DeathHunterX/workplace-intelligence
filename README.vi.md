@@ -89,6 +89,8 @@ workplace-intelligence/
 | Claude.ai | Bật code execution (cần cho mọi skill) và bật web search |
 | Claude API | Chưa hỗ trợ: API không có truy cập mạng nên skill không tra cứu được |
 
+Các script trong `company-review/scripts/` (chấm điểm, gom review, kiểm tra trước khi lưu) cần Python 3, chỉ dùng thư viện chuẩn. Claude.ai có sẵn khi bật code execution; với Claude Code, máy cần cài `python3`.
+
 Skill trả lời trong chat. Skill chỉ lưu file khi bạn yêu cầu và chỉ sau khi bạn duyệt đúng danh sách file đó: không bao giờ ghi đè, không xoá file và không ghi ra ngoài thư mục bạn chọn. Lưu vào thư mục hoặc vault Obsidian của bạn chạy được trong Claude Code; trong Claude.ai, skill đưa file để bạn tải về.
 
 ## Cách dùng

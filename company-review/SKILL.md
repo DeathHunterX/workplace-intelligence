@@ -47,7 +47,7 @@ There are two branch points: a company outside v1 scope (ask before continuing, 
 
 ### 1. Take the inputs
 
-Check that all three required inputs are present (company name, tax code, JD); ask for any that are missing. Also read the offer and priorities if given. If the user has not said which mode, ask whether they want quick or thorough.
+Check that all three required inputs are present (company name, tax code or full legal entity name, JD); ask for any that are missing. Also read the offer and priorities if given. If the user has not said which mode, ask whether they want quick or thorough.
 
 ### 2. Identify the legal entity
 
@@ -94,13 +94,13 @@ Skip this step for a company outside v1 scope (see Scope). Read `references/scor
 
 Follow `assets/report-template.md`. The report opens with the recommendation, scores and warning signs (or, outside v1 scope, with the limited-review notice and warning signs), so the user can decide within the first 30 seconds whether to read on. Every statement comes with its source, claim type, scope and confidence level, and inferences are labelled as such. End with the list of questions to ask the recruiter, prioritising those tied to points that are still vague or conflicting.
 
-- Quick mode: keep only Summary, Warning signs, Legal entity profile, JD comparison, Questions to ask the recruiter, Search coverage.
+- Quick mode: keep only Summary, Warning signs, Source integrity (only when a source was flagged), Legal entity profile, JD comparison, Questions to ask the recruiter, Search coverage.
 - With an offer: add the "Offer review" section.
 - With a CV: add the "Role fit" section, in both modes.
 
 Report language:
 
-- Write in the language the user asks for; with no request, follow the language they write in, and default to Vietnamese. Translate the template headings into that language.
+- Write in the language the user asks for; with no request, follow the language they write in, and default to Vietnamese. Translate the template headings, the recommendation and risk level labels, and the outside-v1-scope notice into that language.
 - Keep proper nouns as they are: company and legal entity names, product names, people's names, platform names, laws and their article numbers.
 - Keep technical terms in their usual form when a translation would be less clear or wrong (for example CI/CD, code review, gross/net, BHXH).
 - Quote evidence in its original language, word for word, inside quotation marks; add a translation after it when the report language differs, marked as a translation.
