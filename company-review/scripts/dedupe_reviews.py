@@ -28,14 +28,18 @@ What it reports:
   at or above the threshold, after lowercasing, removing accents, links and
   punctuation). Only pairs whose 3-word sequences overlap enough are
   compared, so heavily reworded copies are not found; the limit is 500
-  reviews per run. A cluster spread over several sources is a likely copy or
-  cross-post; a cluster on one source within 7 days is a possible batch.
+  reviews per run. After 5,000 pair comparisons the script stops comparing,
+  marks the result incomplete ("complete": false) and says so in the report.
+  A cluster spread over several sources is a likely copy or cross-post; a
+  cluster on one source within 7 days is a possible batch.
 - top-rating bursts: 5 or more reviews on one source within 7 days that all
   have the highest possible rating of that source's scale (for example 5 of
   5 stars). The scale must be given ("rating_max" or "rating_scales"); the
-  script never guesses it from the ratings it sees. A source with ratings but
-  no known scale is listed as "burst check not possible". A burst is a reason
-  to check the reviews, not proof that they are fake.
+  script never guesses it from the ratings it sees. Source names are matched
+  ignoring case and extra spaces; one source given two scales is an input
+  error. NaN and Infinity are refused. A source with ratings but no known
+  scale is listed as "burst check not possible". A burst is a reason to
+  check the reviews, not proof that they are fake.
 - reviews too short to compare (under 30 letters after normalizing); they are
   never clustered, because two people can write the same short phrase.
 
@@ -48,6 +52,7 @@ import argparse
 import datetime as dt
 import difflib
 import json
+import math
 import re
 import sys
 import unicodedata
@@ -63,6 +68,7 @@ DEFAULT_THRESHOLD = 0.85
 BATCH_DAYS = 7
 BATCH_MIN = 3
 BURST_MIN = 5
+MAX_COMPARISONS = 5000
 URL = re.compile(r"(?:https?://|www\.)\S+", re.IGNORECASE)
 NON_WORD = re.compile(r"[\W_]+", re.UNICODE)
 
@@ -90,8 +96,18 @@ def parse_date(value, where):
         raise InputError(f"{where}.date: expected YYYY-MM-DD") from None
 
 
+def _number(value):
+    """True for a finite int or float (not a bool, NaN or Infinity)."""
+    return not isinstance(value, bool) and isinstance(value, (int, float)) and math.isfinite(value)
+
+
 def _positive_number(value):
-    return not isinstance(value, bool) and isinstance(value, (int, float)) and value > 0
+    return _number(value) and value > 0
+
+
+def source_key(name):
+    """Normalize a source name for matching: Unicode NFC, spaces collapsed, case ignored."""
+    return " ".join(unicodedata.normalize("NFC", name).split()).casefold()
 
 
 def load(data):
@@ -101,16 +117,20 @@ def load(data):
     if not isinstance(data, dict) or not isinstance(data.get("reviews"), list):
         raise InputError("expected an object with a 'reviews' list")
     threshold = data.get("threshold", DEFAULT_THRESHOLD)
-    if isinstance(threshold, bool) or not isinstance(threshold, (int, float)) or not 0.6 <= threshold <= 1.0:
+    if not _number(threshold) or not 0.6 <= threshold <= 1.0:
         raise InputError("threshold: expected a number from 0.6 to 1.0")
     scales = data.get("rating_scales", {})
     if not isinstance(scales, dict):
         raise InputError("rating_scales: expected an object of source: highest rating")
-    scale_by_source = {}
+    scale_by_source, scale_names = {}, {}
     for name, value in scales.items():
         if not isinstance(name, str) or not name.strip() or not _positive_number(value):
-            raise InputError("rating_scales: expected source names with a positive number each")
-        scale_by_source[name.strip().casefold()] = value
+            raise InputError("rating_scales: expected source names with a positive, finite number each")
+        key = source_key(name)
+        if key in scale_by_source and scale_by_source[key] != value:
+            raise InputError(f"rating_scales: '{scale_names[key]}' and '{name}' are the same source"
+                             " with different scales")
+        scale_by_source[key], scale_names[key] = value, name
     reviews = data["reviews"]
     if len(reviews) > MAX_REVIEWS:
         raise InputError(f"too many reviews ({len(reviews)}); the limit is {MAX_REVIEWS}, split the input")
@@ -132,14 +152,15 @@ def load(data):
         if len(text) > MAX_TEXT_CHARS:
             raise InputError(f"{where}.text: longer than {MAX_TEXT_CHARS} characters")
         rating, rating_max = item.get("rating"), item.get("rating_max")
-        if rating is not None and (isinstance(rating, bool) or not isinstance(rating, (int, float)) or rating < 0):
-            raise InputError(f"{where}.rating: expected a number from 0")
-        key = source.strip().casefold()
+        if rating is not None and (not _number(rating) or rating < 0):
+            raise InputError(f"{where}.rating: expected a finite number from 0")
+        key = source_key(source)
         if rating_max is not None:
             if not _positive_number(rating_max):
-                raise InputError(f"{where}.rating_max: expected a positive number")
+                raise InputError(f"{where}.rating_max: expected a positive, finite number")
             if scale_by_source.setdefault(key, rating_max) != rating_max:
-                raise InputError(f"{where}.rating_max: {source.strip()} is given two different scales")
+                raise InputError(f"{where}.rating_max: '{source.strip()}' is the same source as one given"
+                                 f" another scale ({scale_by_source[key]})")
         out.append({
             "id": rid,
             "source": source.strip(),
@@ -189,10 +210,12 @@ def sketch(norm):
 
 
 def cluster(reviews, threshold):
-    """Return (clusters, too_short); each cluster lists member indexes and the lowest linking ratio.
+    """Return (clusters, too_short, comparisons, complete).
 
-    Pairs are compared with difflib only when their sketches share at least a
-    fifth of their hashes, and never when they are already in one cluster.
+    Each cluster lists member indexes and the lowest linking ratio. Pairs are
+    compared with difflib only when their sketches share at least a fifth of
+    their hashes, and never when they are already in one cluster. After
+    MAX_COMPARISONS comparisons the run stops comparing and complete is False.
     """
     comparable = [i for i, r in enumerate(reviews) if len(r["norm"].replace(" ", "")) >= MIN_COMPARE_CHARS]
     kept = set(comparable)
@@ -204,7 +227,10 @@ def cluster(reviews, threshold):
             index.setdefault(sh, []).append(i)
     parent = {i: i for i in comparable}
     lowest = {}
+    comparisons, complete = 0, True
     for i in comparable:
+        if not complete:
+            break
         shared = {}
         for sh in sets[i]:
             for j in index[sh]:
@@ -216,6 +242,10 @@ def cluster(reviews, threshold):
             ri, rj = _find(parent, i), _find(parent, j)
             if ri == rj:
                 continue
+            if comparisons >= MAX_COMPARISONS:
+                complete = False
+                break
+            comparisons += 1
             ratio = similar(reviews[i]["norm"], reviews[j]["norm"], threshold)
             if ratio is None:
                 continue
@@ -225,7 +255,7 @@ def cluster(reviews, threshold):
     for i in comparable:
         groups.setdefault(_find(parent, i), []).append(i)
     clusters = [(members, lowest.get(root, 1.0)) for root, members in groups.items() if len(members) > 1]
-    return clusters, too_short
+    return clusters, too_short, comparisons, complete
 
 
 def _within(dates, days):
@@ -295,13 +325,16 @@ def rating_bursts(reviews):
 def analyse(data):
     """Return the report for an input object."""
     threshold, reviews = load(data)
-    clusters, too_short = cluster(reviews, threshold)
+    clusters, too_short, comparisons, complete = cluster(reviews, threshold)
     described = sorted((describe(reviews, m, low) for m, low in clusters), key=lambda c: (-len(c["ids"]), c["earliest"]))
     in_clusters = sum(len(c["ids"]) for c in described)
     bursts, unknown = rating_bursts(reviews)
     return {
         "threshold": threshold,
         "reviews": len(reviews),
+        "complete": complete,
+        "comparisons": comparisons,
+        "comparison_limit": MAX_COMPARISONS,
         "clusters": described,
         "independent_count": len(reviews) - in_clusters + len(described),
         "too_short_to_compare": too_short,
@@ -316,6 +349,13 @@ def render(report):
          f" (threshold {report['threshold']})"),
         "",
     ]
+    if not report["complete"]:
+        lines += [
+            (f"WARNING: incomplete. The comparison limit ({report['comparison_limit']}) was reached, so some"
+             " near-identical reviews may not be grouped and the merged count may be too high. Split the"
+             " reviews (for example by source or period) and run again."),
+            "",
+        ]
     if report["clusters"]:
         lines += ["| Reviews | Earliest | Sources | Dates | Lowest similarity | Notes |", "|---|---|---|---|---|---|"]
         for c in report["clusters"]:
@@ -337,6 +377,10 @@ def render(report):
     return "\n".join(lines)
 
 
+def _reject_constant(name):
+    raise InputError(f"{name} is not allowed; use a finite number")
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Group near-identical reviews (read-only).")
     parser.add_argument("input", help="JSON file with the reviews, or - for standard input")
@@ -344,10 +388,10 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         if args.input == "-":
-            data = json.load(sys.stdin)
+            data = json.load(sys.stdin, parse_constant=_reject_constant)
         else:
             with open(args.input, encoding="utf-8") as handle:
-                data = json.load(handle)
+                data = json.load(handle, parse_constant=_reject_constant)
         report = analyse(data)
     except (OSError, json.JSONDecodeError, InputError) as exc:
         print(f"Input error: {exc}", file=sys.stderr)

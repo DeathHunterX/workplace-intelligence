@@ -7,6 +7,7 @@ import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from io import StringIO
+from unittest import mock
 
 # Keep __pycache__ out of the skill folder, which users zip and upload.
 sys.dont_write_bytecode = True
@@ -215,6 +216,99 @@ class OutputTest(unittest.TestCase):
             with redirect_stderr(err):
                 self.assertEqual(dedupe_reviews.main([path]), 2)
         self.assertIn("Input error", err.getvalue())
+
+
+class SourceScaleTest(unittest.TestCase):
+    def five(self, source="ITviec", rating=5, **extra):
+        return [dict(review(f"r{i}", f"{OTHER} {i}", source, f"2026-05-0{i}", rating), **extra) for i in range(1, 6)]
+
+    def test_same_source_after_normalizing_with_different_scales_is_rejected(self):
+        with self.assertRaises(dedupe_reviews.InputError) as ctx:
+            run(self.five(), rating_scales={"ITviec": 5, " itviec ": 10})
+        self.assertIn("same source", str(ctx.exception))
+
+    def test_same_source_after_normalizing_with_the_same_scale_is_fine(self):
+        report = run(self.five(), rating_scales={"ITviec": 5, "ITVIEC": 5})
+        self.assertEqual(len(report["rating_bursts"]), 1)
+
+    def test_extra_spaces_and_case_still_match_the_scale(self):
+        report = run(self.five("facebook   GROUP"), rating_scales={"Facebook group": 5})
+        self.assertEqual(len(report["rating_bursts"]), 1)
+
+    def test_review_scale_conflicting_with_a_normalized_source_scale_is_rejected(self):
+        reviews = [dict(review("r1", BASE, "  itviec", rating=5), rating_max=10)]
+        with self.assertRaises(dedupe_reviews.InputError):
+            run(reviews, rating_scales={"ITviec": 5})
+
+    def test_two_spellings_on_reviews_with_different_scales_are_rejected(self):
+        reviews = [dict(review("r1", BASE, "ITviec", rating=5), rating_max=5),
+                   dict(review("r2", OTHER, "IT viec ", rating=5), rating_max=10),
+                   dict(review("r3", OTHER + " x", "it   viec", rating=5), rating_max=5)]
+        with self.assertRaises(dedupe_reviews.InputError):
+            run(reviews)
+
+
+class NonFiniteTest(unittest.TestCase):
+    def check_error(self, data):
+        with self.assertRaises(dedupe_reviews.InputError):
+            dedupe_reviews.analyse(data)
+
+    def test_nan_and_infinity_are_rejected_everywhere(self):
+        for bad in (float("nan"), float("inf"), float("-inf")):
+            self.check_error({"reviews": [review("r1", BASE)], "threshold": bad})
+            self.check_error({"reviews": [review("r1", BASE, rating=bad)]})
+            self.check_error({"reviews": [dict(review("r1", BASE), rating_max=bad)]})
+            self.check_error({"reviews": [review("r1", BASE)], "rating_scales": {"ITviec": bad}})
+
+    def test_cli_rejects_nan_and_infinity_in_the_json_text(self):
+        for constant in ("NaN", "Infinity", "-Infinity"):
+            with tempfile.TemporaryDirectory() as tmp:
+                path = os.path.join(tmp, "reviews.json")
+                with open(path, "w", encoding="utf-8") as handle:
+                    handle.write('{"rating_scales": {"ITviec": ' + constant + '}, "reviews": []}')
+                err = StringIO()
+                with redirect_stderr(err):
+                    self.assertEqual(dedupe_reviews.main([path]), 2)
+            self.assertIn("not allowed", err.getvalue())
+
+
+class ComparisonLimitTest(unittest.TestCase):
+    def copies(self, n):
+        return [review(f"r{i}", BASE.replace("rất tốt", f"rất tốt {'x ' * i}"), "ITviec") for i in range(n)]
+
+    def test_normal_run_is_complete(self):
+        report = run(self.copies(3))
+        self.assertTrue(report["complete"])
+        self.assertGreater(report["comparisons"], 0)
+        self.assertNotIn("WARNING", dedupe_reviews.render(report))
+
+    def test_hitting_the_limit_marks_the_result_incomplete(self):
+        with mock.patch.object(dedupe_reviews, "MAX_COMPARISONS", 1):
+            report = run([review("a1", BASE), review("a2", BASE + " a"),
+                          review("b1", OTHER), review("b2", OTHER + " b")])
+        self.assertFalse(report["complete"])
+        self.assertEqual(report["comparisons"], 1)
+        self.assertEqual(report["comparison_limit"], 1)
+        text = dedupe_reviews.render(report)
+        self.assertTrue(text.splitlines()[2].startswith("WARNING: incomplete"))
+
+    def test_pairs_already_in_one_cluster_do_not_count(self):
+        with mock.patch.object(dedupe_reviews, "MAX_COMPARISONS", 2):
+            report = run([review(f"r{i}", BASE) for i in range(3)])
+        self.assertTrue(report["complete"])
+        self.assertEqual(report["comparisons"], 2)
+        self.assertEqual(len(report["clusters"][0]["ids"]), 3)
+
+    def test_incomplete_flag_is_in_the_json_output(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "reviews.json")
+            with open(path, "w", encoding="utf-8") as handle:
+                json.dump({"reviews": [review("a1", BASE), review("a2", BASE + " a"),
+                                       review("b1", OTHER), review("b2", OTHER + " b")]}, handle)
+            out = StringIO()
+            with mock.patch.object(dedupe_reviews, "MAX_COMPARISONS", 1), redirect_stdout(out):
+                self.assertEqual(dedupe_reviews.main([path, "--json"]), 0)
+        self.assertFalse(json.loads(out.getvalue())["complete"])
 
 
 if __name__ == "__main__":

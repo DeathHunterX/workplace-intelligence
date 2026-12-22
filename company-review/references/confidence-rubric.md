@@ -58,7 +58,7 @@ Rules:
 - Each cluster counts once, at the tier of its best original source. In Sources, mark each copy "duplicate of [n]".
 - Reviews on one platform are separate reviews but one publisher. "2 independent publishers" means 2 different platforms or outlets with different clusters.
 - A sudden batch of similar reviews is one cluster until shown otherwise (see suspicious reviews below).
-- With more than a few reviews, run `scripts/dedupe_reviews.py`: it lists near-identical wording (accents, case, links and punctuation ignored, across platforms too) and bursts of 5 or more maximum ratings on one platform within 7 days. Give each platform's rating scale (for example 5 stars); without it the script reports the burst check as not possible and never guesses. It finds candidates only; the same story told in new words, and same-author signals, still need reading.
+- With more than a few reviews, run `scripts/dedupe_reviews.py`: it lists near-identical wording (accents, case, links and punctuation ignored, across platforms too) and bursts of 5 or more maximum ratings on one platform within 7 days. Give each platform's rating scale (for example 5 stars); without it the script reports the burst check as not possible and never guesses. If it reports an incomplete run (it stops after 5,000 comparisons), split the reviews by source or period and run again. It finds candidates only; the same story told in new words, and same-author signals, still need reading.
 
 ## Confidence per group
 
