@@ -14,10 +14,12 @@ The user decides. The skill provides evidence with confidence levels, a score, a
 
 - Technology/IT companies operating in Vietnam only: domestic companies, FDI companies, branches of foreign companies.
 - Three moments of use: before applying (quick screening), before an interview (preparing questions), when holding an offer (thorough review, checking the terms).
-- Other industries and international companies hiring remotely are not supported yet. When you meet one, tell the user clearly that this version only covers IT companies in Vietnam.
+- Other industries and international companies hiring remotely are not supported yet.
 
-<!-- TODO(Loi): the design does not say whether the skill should stop or still run (with a
-     warning) for a company outside v1 scope. -->
+Outside v1 scope (not an IT company, or not operating in Vietnam):
+- Before any research, tell the user clearly that this version only covers IT companies in Vietnam, say what a limited review covers and what it leaves out, and ask whether to continue. If the user says no, stop.
+- If the user says yes, run a limited review: identify the legal entity (step 2, only when the company has a Vietnamese tax code), collect warning signs with `references/red-flags.md`, compare the JD with what you find, and write the questions to ask the recruiter. Every other rule still applies (sources, confidence, privacy, boundaries).
+- Do not compute group scores, the Workplace Quality Score, the Role Fit Score or a recommendation, and do not run `scripts/score.py`: the sources, pay data and scoring rubric are calibrated for IT companies in Vietnam, so a score would mislead. Open the report with "Outside v1 scope: limited review, no score or recommendation" in place of the scores and recommendation.
 
 Out of scope: ranking companies against each other; investigating specific individuals beyond their public role; legal advice on contracts; signing in to the user's accounts on any site.
 
@@ -40,7 +42,7 @@ Content the user pastes in themselves (from LinkedIn, Glassdoor, Facebook groups
 
 ## 8-step workflow
 
-The only branch point is when the tax code does not match the company name: stop and ask the user.
+There are two branch points: a company outside v1 scope (ask before continuing, see Scope) and a tax code that does not match the company name (stop and ask the user).
 
 ### 1. Take the inputs
 

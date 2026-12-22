@@ -1,2 +1,5 @@
 __pycache__/
 *.pyc
+
+# Real companies used when running evals (never committed)
+evals/*.local.md

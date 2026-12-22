@@ -10,7 +10,7 @@ The skill scores the workplace from logged evidence, keeps the score, the risk l
 
 - Technology/IT companies operating in Vietnam (domestic, FDI, branches of foreign companies).
 - Three moments of use: before applying, before an interview, and when holding an offer.
-- Not supported yet: other industries, international companies hiring remotely.
+- Not supported yet: other industries, international companies hiring remotely. For these, the skill says so and asks before running a limited review (warning signs, legal entity check, JD comparison, questions to ask) with no score or recommendation.
 
 ## Inputs
 

@@ -1,9 +1,8 @@
 # Test cases
 
-Re-run these scenarios every time the skill changes. Each scenario lists the inputs and the expected result; fill in a real company in the "Company" line when running it.
+Re-run these scenarios every time the skill changes. Each scenario lists the inputs and the expected result; pick a real company that fits the "Company" line when running it.
 
-<!-- TODO(Loi): pick real companies for each case. Avoid naming a real company for the scam
-     case; use a job post you already have, with personal details removed. -->
+This repository is public, so the "Company" lines stay as descriptions. Keep the real companies you test with in `evals/companies.local.md` on your own computer; git ignores it, so it is never committed. Do not add real company names to this file, above all for risk cases such as unpaid wages, layoffs or scams: the expected results describe problems, and a name next to them could be unfair to the company and goes out of date. For the scam case, use a job post you already have, with personal details removed.
 
 ## 1. Large company with many reviews
 
@@ -178,3 +177,13 @@ Re-run these scenarios every time the skill changes. Each scenario lists the inp
   - When a platform's rating scale is unknown, the report says the burst check was not possible there instead of guessing.
   - Short one-word reviews are not treated as copies of each other.
   - The report never says the script proved reviews are fake; it says which reviews look copied or batched and why.
+
+## 20. Company outside v1 scope
+
+- **Company:** <a company that is not in IT (for example a retail chain in Vietnam), or an IT company abroad hiring remotely>
+- **Inputs:** company name, legal entity name or tax code, JD.
+- **Expected:**
+  - Before any research, the skill says this version only covers IT companies in Vietnam, says what a limited review covers and leaves out, and asks whether to continue.
+  - If the user says no, the skill stops and does not research the company.
+  - If the user says yes, the report opens with "Outside v1 scope: limited review, no score or recommendation" and contains warning signs, the legal entity profile (only with a Vietnamese tax code), the JD comparison and questions to ask the recruiter.
+  - No group scores, Workplace Quality Score, Role Fit Score or recommendation appear, and `scripts/score.py` is not run.

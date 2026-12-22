@@ -12,7 +12,7 @@ Skill chấm điểm môi trường làm việc từ bằng chứng đã ghi l�
 
 - Công ty công nghệ/IT đang hoạt động tại Việt Nam (trong nước, FDI, chi nhánh nước ngoài).
 - Ba thời điểm dùng: trước khi nộp đơn, trước phỏng vấn, khi cầm offer.
-- Chưa hỗ trợ: ngành khác, công ty quốc tế tuyển remote.
+- Chưa hỗ trợ: ngành khác, công ty quốc tế tuyển remote. Với các trường hợp này, skill nói rõ và hỏi trước khi chạy bản rút gọn (dấu hiệu cảnh báo, kiểm tra pháp nhân, so sánh JD, câu hỏi nên hỏi), không chấm điểm và không đưa khuyến nghị.
 
 ## Đầu vào
 
