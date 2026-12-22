@@ -151,7 +151,7 @@ A **resolved** signal (as `references/red-flags.md` defines it) stays in the rep
 
 ## The post or offer under review
 
-A post or offer that asks the candidate to pay gets its own label. The label is about that post or offer only, and it is written apart from the company recommendation. In the JSON, add a `posting` block:
+A post or offer that asks the candidate to pay gets its own label. The label is about that post or offer only, and it is written apart from the company recommendation. In the JSON, add a `posting` block with `payment` when the post or offer mentions a payment, `signals` for the other warning signs it shows (signal numbers 3–10), and `issuer_verified`:
 
 | `payment` | Meaning | Result |
 |---|---|---|
@@ -162,8 +162,10 @@ A post or offer that asks the candidate to pay gets its own label. The label is 
 `issuer_verified` is `true` only when you checked that the post or offer comes from the company itself: it is on the company's own website or official page, or it is an offer, contract or email the company sent the user from its own domain. A repost on a job board, a social media group, a chat group or a recruiter's personal account is not verified.
 
 - **Issuer verified and payment a condition:** this is a company-issued document (confirmation route 3), so signal 2 is confirmed. Add it to the risks as a confirmed flag-2 risk; the company recommendation is then "Not recommended" by its own rule. The script refuses the input when that risk is missing.
-- **Issuer not verified and payment a condition:** the label applies to the post or offer only. Do not add a risk to the company assessment from this post, because anyone can post in a company's name. A flag-2 risk may come only from other evidence, and the script adds a note asking you to check that.
-- In the report, put the label for the post or offer first under Summary, on its own line, and say that it covers that post or offer only. In Warning signs, list the payment request as about this post or offer; when the issuer is not verified, mark it "issuer not verified, not counted as a company signal".
+- **Issuer not verified and payment a condition:** the label applies to the post or offer only.
+- **Issuer not verified, any sign:** every sign from the post or offer (the payment and everything in `signals`) counts for that post or offer only. Do not add any of them to the company's risks, because anyone can post in a company's name. A company risk with the same signal may come only from other evidence, and the script adds a note asking you to check that.
+- **Issuer verified, other signs:** the post or offer is evidence about the company, so each signal in `signals` must also be in the risks; the script refuses the input otherwise.
+- In the report, put the label for the post or offer first under Summary, on its own line, and say that it covers that post or offer only. In Warning signs, list each sign from the post or offer as about that post or offer; when the issuer is not verified, mark it "issuer not verified, not counted for the company".
 
 ## Isolated or systemic
 

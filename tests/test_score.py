@@ -325,6 +325,55 @@ class PostingLabelTest(unittest.TestCase):
                 score.evaluate(case(posting=posting))
 
 
+class UnverifiedPostSignalsTest(unittest.TestCase):
+    """Every warning sign taken from a post whose issuer is not verified counts for that post only."""
+
+    def test_signals_from_an_unverified_post_stay_with_the_post(self):
+        # Contact only through social media (9) and an unusual offer clause (10) in a post nobody verified.
+        without = score.evaluate(case())
+        result = score.evaluate(case(posting={"signals": [9, 10], "issuer_verified": False}))
+        self.assertEqual([x["flag"] for x in result["posting"]["signals"]], [9, 10])
+        self.assertFalse(result["posting"]["counts_for_company"])
+        self.assertIsNone(result["posting"]["label"])
+        for key in ("recommendation", "risk_level", "group_scores", "open_warnings_disclosed", "risks"):
+            self.assertEqual(without[key], result[key])
+
+    def test_unverified_scam_post_lists_payment_first_and_keeps_all_signs_off_the_company(self):
+        result = score.evaluate(case(posting={"payment": "condition", "signals": [9], "issuer_verified": False}))
+        self.assertEqual([x["flag"] for x in result["posting"]["signals"]], [2, 9])
+        self.assertEqual(result["posting"]["signals"][0]["severity"], "critical")
+        self.assertEqual(result["risk_level"], "none")
+        text = score.render(result)
+        self.assertIn("counted for this post or offer only, not for the company): signal 2 (critical), signal 9 (warning)", text)
+
+    def test_company_risk_with_the_same_signal_asks_to_check_its_basis(self):
+        result = score.evaluate(case(
+            risks=[risk(9, status="suspected", scope="isolated", sources=1)],
+            posting={"signals": [9], "issuer_verified": False},
+        ))
+        self.assertTrue(any("r9 (signal 9) does not rest on the unverified post" in n for n in result["notes"]))
+
+    def test_unrelated_company_risk_gets_no_check_note(self):
+        result = score.evaluate(case(
+            risks=[risk(8, status="suspected", sources=1)],
+            posting={"signals": [9], "issuer_verified": False},
+        ))
+        self.assertFalse(any("does not rest on the unverified post" in n for n in result["notes"]))
+
+    def test_signals_from_a_verified_post_must_be_company_risks(self):
+        posting = {"signals": [9], "issuer_verified": True}
+        with self.assertRaises(score.InputError):
+            score.evaluate(case(posting=posting))
+        result = score.evaluate(case(risks=[risk(9, scope="isolated", same_team=True)], posting=posting))
+        self.assertTrue(result["posting"]["counts_for_company"])
+        self.assertIn("also counted in the company risks", score.render(result))
+
+    def test_post_signal_values_are_checked(self):
+        for signals in ([2], [1], [11], [0], ["9"], [True], [9, 9], "9"):
+            with self.assertRaises(score.InputError):
+                score.evaluate(case(posting={"signals": signals, "issuer_verified": False}))
+
+
 class GroupNumberTest(unittest.TestCase):
     def test_risk_group_may_be_a_number(self):
         as_number = score.evaluate(case(risks=[risk(10, scope="isolated", same_team=True, group=4)]))

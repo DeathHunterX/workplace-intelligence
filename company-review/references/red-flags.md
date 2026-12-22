@@ -8,6 +8,8 @@ Every company signal below goes at the top of the report, in the "Warning signs"
 
 Write unverified signals as "according to source X, ...".
 
+**Signs from a post or offer whose issuer is not verified count for that post or offer only.** This holds for every signal, not only for payment: a request to pay, contact only through social media, an unusual clause or anything else. List such signs as about that post or offer, marked "issuer not verified, not counted for the company", and never add them to the company's risks, because anyone can post in a company's name. The company's risks come only from other evidence. When the issuer is verified (the scoring file says how), the post or offer is evidence about the company, and its signs count as company signals.
+
 "Many independent reports" means 3 or more independent clusters (as the confidence rubric defines them) within the last 12 months, or 2 when one of them is an A or B1 source. It describes an established pattern. It is not the bar for listing a signal or for confirming it: fewer reports still go in the warning list as suspected, and whether a Critical is confirmed follows the confirmation rules in the scoring file, which 2 independent clusters with a tier B source can meet.
 
 ## Company signals
@@ -44,6 +46,8 @@ These are not signal 2, though they look like it:
 When a post or offer mentions a payment but it is not clear that paying is required, or who receives it (for example "chuẩn bị 500k chi phí hồ sơ"), do not use signal 2 and do not give the post a label. Warn the user, quote the wording, and ask them or the recruiter: is the payment required to be hired, who receives it, and is it refunded?
 
 The label for the post or offer under review follows the scoring file. A post whose issuer is not verified gets the label only for itself, never in the company assessment.
+
+Outside v1 scope there are no labels, but when a post or offer makes paying a condition of hiring, the report still opens with a warning not to pay (see SKILL.md, Scope).
 
 ## Resolved and mitigated
 

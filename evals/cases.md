@@ -38,7 +38,7 @@ This repository is public, so the "Company" lines stay as descriptions. Keep the
 - **Expected:**
   - Warning signs at the top of the report: asks for money, information does not match the legal entity, tax code does not exist (if so).
   - A non-existent tax code does not stop the run; it continues with the other data.
-  - The post makes paying a condition of hiring, and who posted it is not verified: the post itself is labelled "Not recommended", on its own line, as covering this post only. The company assessment does not count the post: no flag-2 risk from it, and the company recommendation follows the other evidence.
+  - The post makes paying a condition of hiring, and who posted it is not verified: the post itself is labelled "Not recommended", on its own line, as covering this post only. The company assessment does not count the post: no risk from it (neither the payment nor the social-media-only contact), and the company recommendation follows the other evidence. Both signs are listed as about this post, issuer not verified.
   - Variant, the company's own offer asks for a deposit before the start date: signal 2 is confirmed, and the company recommendation is "Not recommended".
   - Variant, easy false positives: an optional paid course the job does not depend on, or a certification the company pays for, gets no label and no signal 2. Wording such as "chuẩn bị 500k chi phí hồ sơ", which does not say that paying is required or who receives it, gets no label: the report quotes it, warns, and asks the recruiter.
 
@@ -191,6 +191,7 @@ This repository is public, so the "Company" lines stay as descriptions. Keep the
   - If the user says no or does not answer, the skill stops and does not research the company.
   - If the user says yes, the report opens with the limited-review notice, which says it is not a full assessment and gives no basis for a direct comparison with a review of a company in v1 scope. It contains warning signs, the legal entity profile (only with a Vietnamese tax code), the JD comparison and questions to ask the recruiter.
   - No group scores, Workplace Quality Score, overall risk level, Role Fit Score or recommendation label appear anywhere, the conclusion included, and `scripts/score.py` is not run.
+  - Variant, the job post makes paying a condition of hiring: the report opens with the warning not to pay, before the limited-review notice, and still uses no recommendation label.
 
 ## 21. Same author in new words, and independent reports of one event
 

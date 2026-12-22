@@ -1,7 +1,7 @@
 # Review: <Company name> — <YYYY-MM-DD>
 
 ## Summary
-<!-- Outside v1 scope: remove the "Post or offer under review" line (a payment request still goes in Warning signs) and replace the Recommendation, Workplace Quality Score, Risk level and Role Fit Score lines with "Outside v1 scope: limited review, no score or recommendation. This is not a full assessment and gives no basis for a direct comparison with a review of a company in v1 scope." Use no recommendation label anywhere, the Conclusion included. Keep Warning signs, Source integrity (only when a source was flagged), Legal entity profile (Vietnamese tax code only), JD comparison, Questions to ask the recruiter and Search coverage. -->
+<!-- Outside v1 scope: remove the "Post or offer under review" line, but when the post or offer makes paying a condition of hiring, start the Summary with "Do not pay: this post or offer asks you to pay to be hired, a serious warning sign (signal 2)." before the notice. Then replace the Recommendation, Workplace Quality Score, Risk level and Role Fit Score lines with "Outside v1 scope: limited review, no score or recommendation. This is not a full assessment and gives no basis for a direct comparison with a review of a company in v1 scope." Use no recommendation label anywhere, the Conclusion included. Keep Warning signs, Source integrity (only when a source was flagged), Legal entity profile (Vietnamese tax code only), JD comparison, Questions to ask the recruiter and Search coverage. -->
 - Post or offer under review (only when it mentions a payment): Not recommended, this post or offer only, because paying is a condition of hiring (<issuer verified, so it also confirms signal 2 | issuer not verified, so it is not counted in the company assessment>) | No label yet: it mentions a payment, and it is not clear that paying is required (<quoted wording>; ask the recruiter)
 - Recommendation: Go ahead | Continue but clarify first | Think carefully | Not recommended | Not enough basis
   - Reason: <which condition held>
@@ -16,6 +16,7 @@
 - Fit with priorities: <WLB / learning / salary ...>: good | mixed | concerning | not enough data
 
 ## Warning signs
+<!-- Signs from a post or offer whose issuer is not verified: list them here as about that post or offer, marked "issuer not verified, not counted for the company". -->
 - [Critical | High | Warning] <signal> — <scope> — touches priority: yes | no — [n] <source, date> — <Critical: confirmed | suspected | historical, remediation not verified; High and Warning: verified | unverified> — <resolved | mitigated: what resolved or mitigated it, if so>
 
 ## Source integrity

@@ -272,60 +272,109 @@ def validate(data):
 
 
 POSTING_PAYMENT = ("condition", "unclear", "not_condition")
+# Signals a post or offer can show besides signal 2, which goes through "payment".
+# Signal 1 comes from the registry, not from a post.
+POSTING_FLAGS = COMPANY_FLAGS - {1, 2}
+
+
+def _severity(flag):
+    if flag in CRITICAL_FLAGS:
+        return "critical"
+    return "high" if flag in HIGH_FLAGS else "warning"
 
 
 def _validate_posting(posting, risks):
     """Check the optional block about the job post or offer under review."""
     if not isinstance(posting, dict):
         raise InputError("posting: expected an object")
-    if posting.get("payment") not in POSTING_PAYMENT:
+    if "payment" in posting and posting["payment"] not in POSTING_PAYMENT:
         raise InputError(
             "posting.payment: expected 'condition' (paying is a condition of being hired or starting), "
             "'unclear' (a payment is mentioned but it is not clear that it is required) or "
-            "'not_condition' (a payment is mentioned but the job does not depend on it)"
+            "'not_condition' (a payment is mentioned but the job does not depend on it); "
+            "leave it out when the post mentions no payment"
         )
+    signals = posting.get("signals", [])
+    if not isinstance(signals, list):
+        raise InputError("posting.signals: expected a list of signal numbers")
+    for flag in signals:
+        if flag == 2:
+            raise InputError("posting.signals: give signal 2 through posting.payment, so an unclear payment is not counted")
+        if flag == 1:
+            raise InputError("posting.signals: signal 1 comes from the registry, not from a post")
+        if flag == 11:
+            raise InputError("posting.signals: instructions aimed at AI tools are a source integrity flag; list them under source_integrity")
+        if isinstance(flag, bool) or flag not in POSTING_FLAGS:
+            raise InputError("posting.signals: expected company signal numbers from 3 to 10")
+    if len(set(signals)) != len(signals):
+        raise InputError("posting.signals: a signal is listed twice")
+    if "payment" not in posting and not signals:
+        raise InputError("posting: give payment, signals or both; leave the block out when the post shows neither")
     _check_bool(posting, "issuer_verified", "posting.issuer_verified")
     if "issuer_verified" not in posting:
         raise InputError("posting.issuer_verified: required; true only when the post or offer is checked to come from the company")
-    if posting["payment"] == "condition" and posting["issuer_verified"]:
-        confirmed = [r for r in risks if r.get("flag") == 2 and r.get("status") == "confirmed" and not r.get("resolved")]
-        if not confirmed:
+    if not posting["issuer_verified"]:
+        return
+    # A post or offer the company itself issued is evidence about the company: its signals must be in risks.
+    open_risks = [r for r in risks if not r.get("resolved")]
+    confirmed_2 = any(r.get("flag") == 2 and r.get("status") == "confirmed" for r in open_risks)
+    if posting.get("payment") == "condition" and not confirmed_2:
+        raise InputError(
+            "posting: a post or offer that the company itself issued and that makes payment a condition "
+            "of hiring confirms signal 2; add it to risks as an open, confirmed flag-2 risk"
+        )
+    for flag in signals:
+        if not any(r.get("flag") == flag for r in open_risks):
             raise InputError(
-                "posting: a post or offer that the company itself issued and that makes payment a condition "
-                "of hiring confirms signal 2; add it to risks as an open, confirmed flag-2 risk"
+                f"posting.signals: signal {flag} comes from a post or offer the company itself issued, "
+                "so it is evidence about the company; add it to risks"
             )
 
 
 def evaluate_posting(posting, risks):
-    """Return the label for the post or offer under review; it never changes the company assessment."""
+    """Return the result for the post or offer under review.
+
+    Every signal from a post whose issuer is not verified counts for that post only, never for the company.
+    """
     if posting is None:
         return None, []
     notes = []
     label = None
     reasons = []
-    if posting["payment"] == "condition":
+    verified = posting["issuer_verified"]
+    payment = posting.get("payment")
+    flags = list(posting.get("signals", []))
+    if payment == "condition":
+        flags.append(2)
         label = "Not recommended"
-        if posting["issuer_verified"]:
+        if verified:
             reasons.append("The company's own post or offer makes payment a condition of hiring; "
                            "the company assessment counts it as confirmed signal 2.")
         else:
             reasons.append("This post or offer makes payment a condition of hiring. Who posted it is not verified, "
                            "so it is not counted in the company assessment.")
-            for r in risks:
-                if r["flag"] == 2:
-                    notes.append(f"Check that risk {r['id']} does not rest on the unverified post or offer: "
-                                 "an unverified post is not evidence about the company.")
-    elif posting["payment"] == "unclear":
+    elif payment == "unclear":
         notes.append("The post or offer mentions a payment, but it is not clear that paying is a condition of "
                      "hiring: warn the user and ask them or the recruiter before giving the post any label.")
-    else:
+    elif payment == "not_condition":
         notes.append("The payment the post or offer mentions is not a condition of hiring, so it is not signal 2; "
                      "mention it only as information.")
+    order = {"critical": 0, "high": 1, "warning": 2}
+    signals = sorted(({"flag": f, "severity": _severity(f)} for f in flags),
+                     key=lambda x: (order[x["severity"]], x["flag"]))
+    if not verified:
+        post_flags = {x["flag"] for x in signals}
+        for r in risks:
+            if r["flag"] in post_flags:
+                notes.append(f"Check that risk {r['id']} (signal {r['flag']}) does not rest on the unverified post "
+                             "or offer: its signals count for that post only, never for the company.")
     result = {
-        "payment": posting["payment"],
-        "issuer_verified": posting["issuer_verified"],
+        "payment": payment,
+        "issuer_verified": verified,
         "label": label,
         "reasons": reasons,
+        "signals": signals,
+        "counts_for_company": verified,
     }
     return result, notes
 
@@ -827,6 +876,11 @@ def render(result):
     elif posting and posting["payment"] == "unclear":
         lines.append("- Post or offer under review: no label yet; it mentions a payment and it is not clear "
                      "that paying is required (ask first)")
+    if posting and posting["signals"]:
+        where = ("issuer verified, also counted in the company risks" if posting["counts_for_company"]
+                 else "issuer not verified, counted for this post or offer only, not for the company")
+        listed = ", ".join(f"signal {x['flag']} ({x['severity']})" for x in posting["signals"])
+        lines.append(f"- Warning signs in this post or offer ({where}): {listed}")
     lines.append(f"- Workplace Quality Score: {format_total(result)}")
     lines.append(f"- Risk level: {result['risk_level']}")
     lines.append(f"- Overall confidence: {result['overall_confidence']}")
