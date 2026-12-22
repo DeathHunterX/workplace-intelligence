@@ -4,13 +4,85 @@
 
 A Claude skill that reviews an IT company in Vietnam before you apply, interview or accept an offer. It produces a sourced report that separates what has been verified from what is only rumour, lists warning signs, and suggests questions to ask the recruiter.
 
-The skill scores the workplace from logged evidence, keeps the score, the risk level and the confidence of its conclusion separate, and never lets a score hide a serious risk. When the evidence is too thin it says "not enough basis" instead of forcing a score. You decide.
+- The skill scores the workplace from logged evidence only.
+- The score, the risk level and the confidence of the conclusion are kept separate.
+- A score never hides a serious risk.
+- When the evidence is too thin, it says "not enough basis" instead of forcing a score.
+- You decide.
 
-## Scope (v1)
+## Example result
 
-- Technology/IT companies operating in Vietnam (domestic, FDI, branches of foreign companies).
-- Three moments of use: before applying, before an interview, and when holding an offer.
-- Not supported yet: other industries, international companies hiring remotely. For these, the skill says so and asks before running a limited review (warning signs, legal entity check, JD comparison, questions to ask) with no score or recommendation; it is not a full assessment and cannot be compared directly with an in-scope review.
+An illustration with a fictional company and invented evidence, not a real review. It is an excerpt in the format of [report-template.md](company-review/assets/report-template.md); a full report has more sections, including the sources behind each number.
+
+```markdown
+# Review: Example Technology Co., Ltd — 2026-12-22
+
+## Summary
+- Recommendation: Continue but clarify first
+  - Reason: a suspected Critical from 1 source; culture and management is mixed (3)
+  - Supporting evidence: [1], [2]
+  - Risks: critical suspected (unpaid overtime)
+  - Limits: not enough data on staff stability and hiring process
+- Workplace Quality Score: 69
+- Risk level: critical suspected
+- Conclusion: the team's work looks good for learning, but ask about overtime pay before going further.
+- Overall confidence: Medium (pay and culture groups are Medium) — evidence coverage 75%
+- Fit with priorities: learning: good | WLB: concerning
+- You are the one who decides.
+
+## Warning signs
+- [Critical] according to source [1], overtime is not paid — team unknown — touches priority: yes — [1] review platform, 2026-08-10 — suspected
+
+## Questions to ask the recruiter
+1. How is overtime recorded and paid in this team?
+```
+
+The five recommendation labels:
+
+| Label | Meaning |
+|---|---|
+| Go ahead | No open Critical or High signal, no unmitigated Warning on your priorities, enough evidence, and both culture and engineering score 4 or higher |
+| Continue but clarify first | Something needs an answer first, such as a suspected Critical from one source or a mixed culture score |
+| Think carefully | A substantial concern, such as a suspected Critical from 2 or more independent sources or a verified High signal that is not mitigated |
+| Not recommended | A confirmed Critical that is company-wide or in the role's team, no business registration or a closed company, or a confirmed request for candidates to pay money |
+| Not enough basis | Evidence covers less than 50% of the weighted criteria, or overall confidence is Low |
+
+The full conditions and their order are in [scoring.md](company-review/references/scoring.md).
+
+## Usage
+
+Give Claude three things:
+
+- the company name (with its website if available);
+- the tax code (MST) or full legal entity name;
+- the job description (link or text).
+
+If any of them is missing, the skill asks for it before researching. It also asks whether you want a quick or thorough review if you have not said.
+
+An example with all three (the company and link are placeholders):
+
+> Review công ty Example Technology giúp mình. MST 0000000001, JD: https://example.com/jobs/frontend, chế độ kỹ.
+
+Shorter prompts work too; the skill then asks for what is missing:
+
+- "Mình có offer của X, có nên nhận không?" (with the offer attached)
+- "Should I join X?"
+
+## Installation
+
+**Claude Code**, for all projects:
+
+```bash
+git clone https://github.com/DeathHunterX/workplace-intelligence.git
+mkdir -p ~/.claude/skills
+cp -r workplace-intelligence/company-review ~/.claude/skills/
+```
+
+To install for one project only, copy the folder into `.claude/skills/` inside that project instead.
+
+**Claude.ai:** zip the `company-review/` folder and upload it where you manage skills.
+
+The skill has been tested in Claude Code with one model, `claude-opus-5-5`, loading the skill by path ([results](evals/results/2026-12-22-phase5.md)). **Not tested yet:** Claude.ai, a second model, and Claude picking up the skill on its own (automatic triggering).
 
 ## Inputs
 
@@ -29,56 +101,17 @@ For sources that require sign-in (LinkedIn, Glassdoor, Facebook groups), view th
 
 Your CV is used only for the review you ask for. The skill never puts it into a public web search, never sends it on its own to a website, API, connector or other third-party service, and never saves it without your consent. Like everything you share in the conversation, it is processed by the Claude service you use.
 
-## Structure
+## Scope (v1)
 
-```
-workplace-intelligence/
-├── README.md                     # English (source)
-├── README.vi.md                  # Vietnamese translation
-├── CODE_OF_CONDUCT.md
-├── CONTRIBUTING.md
-├── LICENSE
-├── SECURITY.md
-├── .github/
-│   └── workflows/
-│       └── ci.yml                # runs the tests, the skill check and Ruff on every push and pull request
-├── company-review/
-│   ├── SKILL.md                  # 8-step workflow, confidence rules, boundaries
-│   ├── references/
-│   │   ├── criteria.md           # 7 criteria groups, questions, signals, search queries
-│   │   ├── red-flags.md          # warning signs (Critical, High, Warning) and source integrity flags
-│   │   ├── sources-vn.md         # Vietnamese sources, how to look up, limits
-│   │   ├── sources-global.md     # international sources (FDI / multinational)
-│   │   ├── confidence-rubric.md  # source tiers, claim types, scope, independence, conflicts
-│   │   ├── compensation-vn.md    # pay and benefits, legal minimums, intern pay, gross/net
-│   │   ├── engineering-career.md # engineering signals, outsourcing models, career path
-│   │   ├── career-fit.md         # CV against the JD: gaps, Role Fit Score, interview preparation
-│   │   ├── offer-checklist-vn.md # offer clauses worth asking about
-│   │   ├── scoring.md            # weights, group rubric, Critical states, caps, recommendation rules
-│   │   └── storage.md            # saving: export, job review folder, Obsidian, safe writing rules
-│   ├── scripts/
-│   │   ├── score.py              # computes scores and the recommendation (read-only)
-│   │   ├── dedupe_reviews.py     # groups near-identical reviews into clusters (read-only)
-│   │   └── check_paths.py        # checks a write plan before saving (read-only)
-│   └── assets/
-│       ├── report-template.md
-│       └── templates/            # default notes: company, assessment, evidence log, application, JD, CV
-├── evals/
-│   ├── cases.md                  # sample cases and expected results
-│   └── results/                  # recorded validation runs (no real company names)
-├── scripts/
-│   └── validate_skill.py         # maintainer check of the skill format (not part of the skill)
-└── tests/
-    ├── test_score.py             # unit tests for score.py
-    ├── test_dedupe_reviews.py    # unit tests for dedupe_reviews.py
-    ├── test_check_paths.py       # unit tests for check_paths.py
-    └── test_validate_skill.py    # unit tests for validate_skill.py
-```
+- Technology/IT companies operating in Vietnam (domestic, FDI, branches of foreign companies).
+- Three moments of use: before applying, before an interview, and when holding an offer.
 
-## Installation
+Not supported yet: other industries, and international companies hiring remotely. For these:
 
-- **Claude Code:** copy the `company-review/` folder into `~/.claude/skills/` (for all projects) or into `.claude/skills/` inside a project.
-- **Claude.ai:** zip the `company-review/` folder and upload it where you manage skills.
+- The skill says so and asks before running a limited review.
+- The limited review covers warning signs, a legal entity check (with a Vietnamese tax code), JD comparison and questions to ask.
+- It gives no score or recommendation.
+- It is not a full assessment and cannot be compared directly with an in-scope review.
 
 ## Runtime requirements
 
@@ -92,19 +125,26 @@ The scripts in `company-review/scripts/` (scoring, review clusters, save checks)
 
 The skill answers in chat. It saves files only when you ask, and only after you approve the exact list of files: it never overwrites or deletes a file and never writes outside the folder you chose. Saving to your own folders or Obsidian vault works in Claude Code; in Claude.ai the skill gives you files to download instead.
 
-## Usage
-
-Ask Claude things like:
-
-- "Review công ty X giúp mình, MST 0123456789, JD ở link này"
-- "Mình có offer của X, có nên nhận không?" (with the offer and JD attached)
-- "Should I join X?"
-
 ## Limitations
 
 - Uses public data only; never bypasses CAPTCHAs or signs in on the user's behalf.
 - Does not name individual employees (except leaders in their public role) and does not guess who wrote an anonymous review.
 - Not legal advice; the offer review only points out clauses worth asking about.
+- Not tested yet: Claude.ai, a second model, and automatic skill triggering.
+
+## Structure
+
+```
+workplace-intelligence/
+├── .github/            # CI: tests, skill check and Ruff
+├── company-review/     # the skill (SKILL.md is the entry point)
+│   ├── references/     # criteria, sources and scoring rules
+│   ├── scripts/        # scoring, review clusters, save checks
+│   └── assets/         # report and note templates
+├── evals/              # sample cases and recorded validation runs
+├── scripts/            # maintainer check of the skill format
+└── tests/              # unit tests
+```
 
 ## Contributing
 

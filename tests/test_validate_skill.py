@@ -98,8 +98,8 @@ class BrokenCopyTest(unittest.TestCase):
         self.assert_fails("no cache folders")
 
     def test_readme_tree_entry_missing_fails(self):
-        self.edit("README.md", "│   │   └── storage.md", "│   │   ├── storage.md\n│   │   └── missing.md")
-        self.assert_fails("README.md tree entry exists: company-review/references/missing.md")
+        self.edit("README.md", "│   ├── references/", "│   ├── missing.md\n│   ├── references/")
+        self.assert_fails("README.md tree entry exists: company-review/missing.md")
         self.assert_fails("trees match")
 
     def test_long_skill_body_fails(self):

@@ -6,13 +6,85 @@
 
 Claude skill giúp review một công ty IT tại Việt Nam trước khi ứng tuyển, phỏng vấn hoặc nhận offer. Kết quả là một báo cáo có dẫn nguồn, nêu rõ điều gì đã kiểm chứng, điều gì chỉ là lời đồn, các dấu hiệu cảnh báo và những câu nên hỏi lại nhà tuyển dụng.
 
-Skill chấm điểm môi trường làm việc từ bằng chứng đã ghi lại, tách riêng điểm, mức rủi ro và độ tin cậy của kết luận, và không bao giờ để điểm số che rủi ro nghiêm trọng. Khi bằng chứng quá mỏng, skill ghi "chưa đủ cơ sở" thay vì cố tạo điểm. Người dùng tự quyết.
+- Skill chỉ chấm điểm môi trường làm việc từ bằng chứng đã ghi lại.
+- Điểm, mức rủi ro và độ tin cậy của kết luận được tách riêng.
+- Điểm số không bao giờ che rủi ro nghiêm trọng.
+- Khi bằng chứng quá mỏng, skill ghi "chưa đủ cơ sở" thay vì cố tạo điểm.
+- Người dùng tự quyết.
 
-## Phạm vi (v1)
+## Ví dụ kết quả
 
-- Công ty công nghệ/IT đang hoạt động tại Việt Nam (trong nước, FDI, chi nhánh nước ngoài).
-- Ba thời điểm dùng: trước khi nộp đơn, trước phỏng vấn, khi cầm offer.
-- Chưa hỗ trợ: ngành khác, công ty quốc tế tuyển remote. Với các trường hợp này, skill nói rõ và hỏi trước khi chạy bản rút gọn (dấu hiệu cảnh báo, kiểm tra pháp nhân, so sánh JD, câu hỏi nên hỏi), không chấm điểm và không đưa khuyến nghị; đây không phải đánh giá đầy đủ và không dùng để so sánh trực tiếp với công ty trong phạm vi.
+Đây là minh họa với công ty hư cấu và bằng chứng tự đặt ra, không phải review thật. Đoạn trích theo định dạng của [report-template.md](company-review/assets/report-template.md); báo cáo đầy đủ còn nhiều mục khác, gồm cả nguồn cho từng con số.
+
+```markdown
+# Review: Example Technology Co., Ltd — 2026-12-22
+
+## Tóm tắt
+- Khuyến nghị: Tiếp tục nhưng cần làm rõ trước
+  - Lý do: một tín hiệu Critical còn nghi vấn từ 1 nguồn; văn hóa và quản lý ở mức lẫn lộn (3)
+  - Bằng chứng: [1], [2]
+  - Rủi ro: critical còn nghi vấn (không trả lương làm thêm)
+  - Giới hạn: chưa đủ dữ liệu về độ ổn định nhân sự và quy trình tuyển dụng
+- Workplace Quality Score: 69
+- Mức rủi ro: critical còn nghi vấn
+- Kết luận: công việc của nhóm có vẻ tốt để học hỏi, nhưng nên hỏi về lương làm thêm trước khi đi tiếp.
+- Độ tin cậy chung: Medium (nhóm lương và văn hóa ở mức Medium) — độ phủ bằng chứng 75%
+- Phù hợp với ưu tiên: học hỏi: tốt | WLB: đáng lo
+- Bạn là người quyết định.
+
+## Dấu hiệu cảnh báo
+- [Critical] theo nguồn [1], làm thêm giờ không được trả lương — chưa rõ nhóm nào — chạm tới ưu tiên: có — [1] trang review, 2026-08-10 — nghi vấn
+
+## Câu hỏi nên hỏi nhà tuyển dụng
+1. Ở nhóm này, giờ làm thêm được ghi nhận và trả lương thế nào?
+```
+
+Năm nhãn khuyến nghị (skill dịch nhãn theo ngôn ngữ của báo cáo):
+
+| Nhãn | Ý nghĩa |
+|---|---|
+| Nên tiến hành (Go ahead) | Không còn tín hiệu Critical hay High, không có Warning chưa được giảm nhẹ chạm tới ưu tiên của bạn, đủ bằng chứng, và cả văn hóa lẫn kỹ thuật đều đạt từ 4 điểm |
+| Tiếp tục nhưng cần làm rõ trước (Continue but clarify first) | Còn điểm cần được trả lời, ví dụ một Critical còn nghi vấn từ một nguồn hoặc điểm văn hóa lẫn lộn |
+| Cân nhắc kỹ (Think carefully) | Có mối lo đáng kể, ví dụ một Critical còn nghi vấn từ 2 nguồn độc lập trở lên hoặc một tín hiệu High đã kiểm chứng mà chưa được giảm nhẹ |
+| Không khuyến nghị (Not recommended) | Critical đã xác nhận ở phạm vi toàn công ty hoặc đúng nhóm của vị trí, không tìm thấy đăng ký kinh doanh hoặc công ty đã ngừng hoạt động, hoặc đã xác nhận việc yêu cầu ứng viên nộp tiền |
+| Chưa đủ cơ sở (Not enough basis) | Bằng chứng phủ dưới 50% tiêu chí (tính theo trọng số), hoặc độ tin cậy chung là Low |
+
+Điều kiện đầy đủ và thứ tự xét nằm trong [scoring.md](company-review/references/scoring.md).
+
+## Cách dùng
+
+Đưa cho Claude ba thông tin:
+
+- tên công ty (kèm website nếu có);
+- mã số thuế (MST) hoặc tên pháp nhân đầy đủ;
+- JD (link hoặc nội dung).
+
+Thiếu thông tin nào, skill sẽ hỏi lại trước khi tra cứu. Nếu bạn chưa nói chế độ, skill cũng hỏi bạn muốn review nhanh hay kỹ.
+
+Ví dụ có đủ cả ba (công ty và link chỉ là giả định):
+
+> Review công ty Example Technology giúp mình. MST 0000000001, JD: https://example.com/jobs/frontend, chế độ kỹ.
+
+Câu ngắn hơn cũng được; skill sẽ hỏi phần còn thiếu:
+
+- "Mình có offer của X, có nên nhận không?" (kèm offer)
+- "Should I join X?"
+
+## Cài đặt
+
+**Claude Code**, dùng cho mọi project:
+
+```bash
+git clone https://github.com/DeathHunterX/workplace-intelligence.git
+mkdir -p ~/.claude/skills
+cp -r workplace-intelligence/company-review ~/.claude/skills/
+```
+
+Nếu chỉ cài cho một project, chép thư mục vào `.claude/skills/` trong project đó.
+
+**Claude.ai:** nén thư mục `company-review/` thành file zip rồi tải lên ở phần quản lý skill.
+
+Skill mới được kiểm thử trên Claude Code với một model, `claude-opus-5-5`, nạp skill bằng đường dẫn ([kết quả](evals/results/2026-12-22-phase5.md)). **Chưa kiểm thử:** Claude.ai, model thứ hai, và việc Claude tự kích hoạt skill.
 
 ## Đầu vào
 
@@ -31,56 +103,17 @@ Nguồn cần đăng nhập (LinkedIn, Glassdoor, nhóm Facebook) thì bạn t�
 
 CV của bạn chỉ được dùng cho việc review bạn yêu cầu. Skill không bao giờ đưa CV vào truy vấn tìm kiếm công khai, không tự gửi CV tới website, API, connector hay dịch vụ bên thứ ba, và không lưu CV khi bạn chưa đồng ý. Giống mọi thứ bạn chia sẻ trong cuộc trò chuyện, CV vẫn được dịch vụ Claude bạn đang dùng xử lý.
 
-## Cấu trúc
+## Phạm vi (v1)
 
-```
-workplace-intelligence/
-├── README.md                     # bản gốc tiếng Anh
-├── README.vi.md                  # bản tiếng Việt
-├── CODE_OF_CONDUCT.md
-├── CONTRIBUTING.md
-├── LICENSE
-├── SECURITY.md
-├── .github/
-│   └── workflows/
-│       └── ci.yml                # runs the tests, the skill check and Ruff on every push and pull request
-├── company-review/
-│   ├── SKILL.md                  # 8-step workflow, confidence rules, boundaries
-│   ├── references/
-│   │   ├── criteria.md           # 7 criteria groups, questions, signals, search queries
-│   │   ├── red-flags.md          # warning signs (Critical, High, Warning) and source integrity flags
-│   │   ├── sources-vn.md         # Vietnamese sources, how to look up, limits
-│   │   ├── sources-global.md     # international sources (FDI / multinational)
-│   │   ├── confidence-rubric.md  # source tiers, claim types, scope, independence, conflicts
-│   │   ├── compensation-vn.md    # pay and benefits, legal minimums, intern pay, gross/net
-│   │   ├── engineering-career.md # engineering signals, outsourcing models, career path
-│   │   ├── career-fit.md         # CV against the JD: gaps, Role Fit Score, interview preparation
-│   │   ├── offer-checklist-vn.md # offer clauses worth asking about
-│   │   ├── scoring.md            # weights, group rubric, Critical states, caps, recommendation rules
-│   │   └── storage.md            # saving: export, job review folder, Obsidian, safe writing rules
-│   ├── scripts/
-│   │   ├── score.py              # computes scores and the recommendation (read-only)
-│   │   ├── dedupe_reviews.py     # groups near-identical reviews into clusters (read-only)
-│   │   └── check_paths.py        # checks a write plan before saving (read-only)
-│   └── assets/
-│       ├── report-template.md
-│       └── templates/            # default notes: company, assessment, evidence log, application, JD, CV
-├── evals/
-│   ├── cases.md                  # sample cases and expected results
-│   └── results/                  # recorded validation runs (no real company names)
-├── scripts/
-│   └── validate_skill.py         # maintainer check of the skill format (not part of the skill)
-└── tests/
-    ├── test_score.py             # unit tests for score.py
-    ├── test_dedupe_reviews.py    # unit tests for dedupe_reviews.py
-    ├── test_check_paths.py       # unit tests for check_paths.py
-    └── test_validate_skill.py    # unit tests for validate_skill.py
-```
+- Công ty công nghệ/IT đang hoạt động tại Việt Nam (trong nước, FDI, chi nhánh nước ngoài).
+- Ba thời điểm dùng: trước khi nộp đơn, trước phỏng vấn, khi cầm offer.
 
-## Cài đặt
+Chưa hỗ trợ: ngành khác và công ty quốc tế tuyển remote. Với các trường hợp này:
 
-- **Claude Code:** chép thư mục `company-review/` vào `~/.claude/skills/` (dùng cho mọi project) hoặc `.claude/skills/` trong một project.
-- **Claude.ai:** nén thư mục `company-review/` thành file zip rồi tải lên ở phần quản lý skill.
+- Skill nói rõ và hỏi trước khi chạy bản rút gọn.
+- Bản rút gọn gồm dấu hiệu cảnh báo, kiểm tra pháp nhân (khi có MST Việt Nam), so sánh JD và câu hỏi nên hỏi.
+- Không chấm điểm và không đưa khuyến nghị.
+- Đây không phải đánh giá đầy đủ và không dùng để so sánh trực tiếp với công ty trong phạm vi.
 
 ## Yêu cầu khi chạy
 
@@ -94,19 +127,26 @@ Các script trong `company-review/scripts/` (chấm điểm, gom review, kiểm 
 
 Skill trả lời trong chat. Skill chỉ lưu file khi bạn yêu cầu và chỉ sau khi bạn duyệt đúng danh sách file đó: không bao giờ ghi đè, không xoá file và không ghi ra ngoài thư mục bạn chọn. Lưu vào thư mục hoặc vault Obsidian của bạn chạy được trong Claude Code; trong Claude.ai, skill đưa file để bạn tải về.
 
-## Cách dùng
-
-Hỏi Claude kiểu:
-
-- "Review công ty X giúp mình, MST 0123456789, JD ở link này"
-- "Mình có offer của X, có nên nhận không?" (kèm offer và JD)
-- "Should I join X?"
-
 ## Giới hạn
 
 - Chỉ dùng dữ liệu công khai; không vượt mã xác nhận, không đăng nhập thay người dùng.
 - Không nêu tên nhân viên cụ thể (trừ lãnh đạo với vai trò công khai), không đoán danh tính người viết review.
 - Không tư vấn pháp lý; phần đối chiếu offer chỉ chỉ ra điều khoản nên hỏi lại.
+- Chưa kiểm thử: Claude.ai, model thứ hai và việc tự kích hoạt skill.
+
+## Cấu trúc
+
+```
+workplace-intelligence/
+├── .github/            # CI: test, kiểm tra skill và Ruff
+├── company-review/     # skill (bắt đầu từ SKILL.md)
+│   ├── references/     # tiêu chí, nguồn và quy tắc chấm điểm
+│   ├── scripts/        # chấm điểm, gom review, kiểm tra trước khi lưu
+│   └── assets/         # mẫu báo cáo và ghi chú
+├── evals/              # ca mẫu và kết quả kiểm thử đã ghi lại
+├── scripts/            # kiểm tra định dạng skill (cho người bảo trì)
+└── tests/              # unit test
+```
 
 ## Đóng góp
 
