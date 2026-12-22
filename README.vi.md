@@ -21,19 +21,19 @@ Claude skill giúp review một công ty IT tại Việt Nam trước khi ứng 
 
 ## Tóm tắt
 - Khuyến nghị: Tiếp tục nhưng cần làm rõ trước
-  - Lý do: một tín hiệu Critical còn nghi vấn từ 1 nguồn; văn hóa và quản lý ở mức lẫn lộn (3)
+  - Lý do: một tín hiệu nghiêm trọng còn nghi vấn từ 1 nguồn; văn hóa và quản lý ở mức lẫn lộn (3)
   - Bằng chứng: [1], [2]
-  - Rủi ro: critical còn nghi vấn (không trả lương làm thêm)
+  - Rủi ro: nghiêm trọng, còn nghi vấn (không trả lương làm thêm)
   - Giới hạn: chưa đủ dữ liệu về độ ổn định nhân sự và quy trình tuyển dụng
 - Workplace Quality Score: 69
-- Mức rủi ro: critical còn nghi vấn
+- Mức rủi ro: nghiêm trọng, còn nghi vấn
 - Kết luận: công việc của nhóm có vẻ tốt để học hỏi, nhưng nên hỏi về lương làm thêm trước khi đi tiếp.
-- Độ tin cậy chung: Medium (nhóm lương và văn hóa ở mức Medium) — độ phủ bằng chứng 75%
+- Độ tin cậy chung: Trung bình (nhóm lương và văn hóa ở mức trung bình) — độ phủ bằng chứng 75%
 - Phù hợp với ưu tiên: học hỏi: tốt | WLB: đáng lo
 - Bạn là người quyết định.
 
 ## Dấu hiệu cảnh báo
-- [Critical] theo nguồn [1], làm thêm giờ không được trả lương — chưa rõ nhóm nào — chạm tới ưu tiên: có — [1] trang review, 2026-08-10 — nghi vấn
+- [Nghiêm trọng] theo nguồn [1], làm thêm giờ không được trả lương — chưa rõ nhóm nào — chạm tới ưu tiên: có — [1] trang review, 2026-08-10 — nghi vấn
 
 ## Câu hỏi nên hỏi nhà tuyển dụng
 1. Ở nhóm này, giờ làm thêm được ghi nhận và trả lương thế nào?
@@ -45,7 +45,7 @@ Năm nhãn khuyến nghị (skill dịch nhãn theo ngôn ngữ của báo cáo)
 |---|---|
 | Nên tiến hành (Go ahead) | Không còn tín hiệu Critical hay High, không có Warning chưa được giảm nhẹ chạm tới ưu tiên của bạn, đủ bằng chứng, và cả văn hóa lẫn kỹ thuật đều đạt từ 4 điểm |
 | Tiếp tục nhưng cần làm rõ trước (Continue but clarify first) | Còn điểm cần được trả lời, ví dụ một Critical còn nghi vấn từ một nguồn hoặc điểm văn hóa lẫn lộn |
-| Cân nhắc kỹ (Think carefully) | Có mối lo đáng kể, ví dụ một Critical còn nghi vấn từ 2 nguồn độc lập trở lên hoặc một tín hiệu High đã kiểm chứng mà chưa được giảm nhẹ |
+| Cân nhắc kỹ (Think carefully) | Có mối lo đáng kể, ví dụ một Critical đã xác nhận nhưng chỉ ở team khác hoặc chưa rõ team, một Critical còn nghi vấn từ 2 nguồn độc lập trở lên hoặc một tín hiệu High đã kiểm chứng mà chưa được giảm nhẹ |
 | Không khuyến nghị (Not recommended) | Critical đã xác nhận ở phạm vi toàn công ty hoặc đúng nhóm của vị trí, không tìm thấy đăng ký kinh doanh hoặc công ty đã ngừng hoạt động, hoặc đã xác nhận việc yêu cầu ứng viên nộp tiền |
 | Chưa đủ cơ sở (Not enough basis) | Bằng chứng phủ dưới 50% tiêu chí (tính theo trọng số), hoặc độ tin cậy chung là Low |
 

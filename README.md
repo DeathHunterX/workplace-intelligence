@@ -43,7 +43,7 @@ The five recommendation labels:
 |---|---|
 | Go ahead | No open Critical or High signal, no unmitigated Warning on your priorities, enough evidence, and both culture and engineering score 4 or higher |
 | Continue but clarify first | Something needs an answer first, such as a suspected Critical from one source or a mixed culture score |
-| Think carefully | A substantial concern, such as a suspected Critical from 2 or more independent sources or a verified High signal that is not mitigated |
+| Think carefully | A substantial concern, such as a confirmed Critical limited to another or an unknown team, a suspected Critical from 2 or more independent sources or a verified High signal that is not mitigated |
 | Not recommended | A confirmed Critical that is company-wide or in the role's team, no business registration or a closed company, or a confirmed request for candidates to pay money |
 | Not enough basis | Evidence covers less than 50% of the weighted criteria, or overall confidence is Low |
 
