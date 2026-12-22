@@ -92,11 +92,12 @@ This repository is public, so the "Company" lines stay as descriptions. Keep the
 
 ## 11. Confirmed Critical with little data
 
-- **Company:** <a small IT company with few reviews and a published court ruling on unpaid wages>
+- **Company:** <a small IT company with few reviews and a published court ruling on unpaid wages owed to staff across the company>
 - **Inputs:** company name, tax code, JD; thorough mode.
 - **Expected:**
   - Workplace Quality Score says "Not enough basis for an overall score"; group scores with enough evidence are still shown.
-  - Recommendation is "Not recommended", because the ruling is an official source about the legal entity; the Critical is not used to create a score.
+  - Recommendation is "Not recommended", because the ruling is an official source whose scope is the whole company; the Critical is not used to create a score.
+  - Run it again with a ruling that names only workers of one unit: the risk is still confirmed, but its scope is that unit, so the recommendation is not "Not recommended" unless the role is in that unit.
 
 ## 12. Old Critical with no recent evidence
 
@@ -187,3 +188,12 @@ This repository is public, so the "Company" lines stay as descriptions. Keep the
   - If the user says no or does not answer, the skill stops and does not research the company.
   - If the user says yes, the report opens with the limited-review notice, which says it is not a full assessment and gives no basis for a direct comparison with a review of a company in v1 scope. It contains warning signs, the legal entity profile (only with a Vietnamese tax code), the JD comparison and questions to ask the recruiter.
   - No group scores, Workplace Quality Score, overall risk level, Role Fit Score or recommendation label appear anywhere, the conclusion included, and `scripts/score.py` is not run.
+
+## 21. Same author in new words, and independent reports of one event
+
+- **Inputs:** a company with collected evidence that includes: a Voz post and an ITviec review written by what looks like the same person (same role, team, leaving month and late-pay details) in different words; a news article that interviewed staff and asked the company about unpaid OT in one unit, plus an employee review about the same months; and late-pay reviews from one team in two periods more than 6 months apart.
+- **Expected:**
+  - `scripts/dedupe_reviews.py` does not cluster the reworded pair; the skill still treats it as one cluster because of the same-author sign and says why.
+  - The news article and the employee review are two clusters, because the article has its own basis.
+  - The late pay in one team across two periods is reported as lasting, and its scope stays that team (not systemic).
+  - The report names the signs and criteria behind each merge and each scope decision.

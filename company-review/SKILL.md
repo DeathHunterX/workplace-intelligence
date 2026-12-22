@@ -88,7 +88,7 @@ The JD comparison always goes in its own "JD comparison" section of the report, 
 
 ### 6. Score and recommend
 
-Skip this step for a company outside v1 scope (see Scope). Read `references/scoring.md`. Write the evidence summary as JSON (group confidences and scores, risks with their state, scope, sources and dates) and run `python3 scripts/score.py evidence.json`. It returns group scores, the Workplace Quality Score or "not enough basis", any cap, the risk level, overall confidence, evidence coverage and the recommendation with its reasons. With a CV, add the `role_fit` block to get the Role Fit Score; it never changes the recommendation. You may choose a more cautious recommendation only with a stated reason, never a less cautious one. If code execution is not available, apply the rules in `references/scoring.md` by hand and say so.
+Skip this step for a company outside v1 scope (see Scope). Read `references/scoring.md`. Write the evidence summary as JSON (group confidences and scores, risks with their state, scope and the criteria behind it, sources and dates) and run `python3 scripts/score.py evidence.json`. It returns group scores, the Workplace Quality Score or "not enough basis", any cap, the risk level, overall confidence, evidence coverage and the recommendation with its reasons. With a CV, add the `role_fit` block to get the Role Fit Score; it never changes the recommendation. You may choose a more cautious recommendation only with a stated reason, never a less cautious one. If code execution is not available, apply the rules in `references/scoring.md` by hand and say so.
 
 ### 7. Write the report
 

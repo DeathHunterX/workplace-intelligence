@@ -133,7 +133,7 @@ Critical risks are signals 1–6 in `references/red-flags.md`.
 A Critical risk is **confirmed** when at least one of these holds, and at least one piece of its evidence is from the last 24 months:
 
 1. **An authoritative official source:** issued by a competent body (court, tax authority, business registration, labour inspectorate, social insurance agency), matching the legal entity by tax code or exact name and address, and about this issue directly.
-2. **Two clusters independent in origin:** 2 or more independent clusters (as the confidence rubric defines them), from at least 2 different publishers, at least one of them tier B, each with specific details (date, amount or team). Copies, reposts and articles retelling the same story are one cluster.
+2. **Two clusters independent in origin:** 2 or more independent clusters (as the confidence rubric defines them), from at least 2 different publishers, at least one of them tier B, each with specific details (date, amount or team). Copies, reposts and articles that only retell one earlier post are one cluster; independent reports of the same event are not (see the confidence rubric).
 3. **A company-issued document the user provides,** such as an offer or contract with a deposit clause. Only this type of user-provided document can confirm a risk on its own:
 
 | User-provided document | Example | How it counts |
@@ -150,8 +150,19 @@ A **resolved** signal (as `references/red-flags.md` defines it) stays in the rep
 
 ## Isolated or systemic
 
-- **Systemic:** evidence from 2 or more teams or roles, or from 2 periods at least 6 months apart (older evidence included), or a company-level policy (for example contracts saying "salary includes OT"). Legal-entity signals (no registration, court rulings on unpaid wages or social insurance) are always systemic.
-- **Isolated:** one team, one period or one person. Still listed at the top of the report, with its scope.
+Decide the scope from the evidence, weighing several criteria rather than one. A risk is **systemic** when at least one of these holds, and the more of them hold, the firmer the call:
+
+| Criterion | `scope_basis` value | Counts | Does not count |
+|---|---|---|---|
+| An official document whose scope is the whole company (court ruling, labour inspectorate or social insurance finding), read directly or through a report of it | `official_company_wide` | A ruling on wage arrears owed to staff across the company; a social insurance agency notice that the company has not paid contributions for its staff | A ruling about 2 workers of one centre: it can confirm the risk, but its scope stays that centre |
+| Evidence from 2 or more teams, roles or offices | `several_teams` | Late wages reported by people in Product Core and in Outsourcing JP | Two reviews from the same team |
+| A company-level policy or a company-wide statement | `company_policy` | Contracts saying "salary includes OT"; the company telling the press it has cash-flow problems; "dozens of staff" across the company | A team lead's message to one team |
+
+- **Isolated:** none of these holds: one team, one unit or one person. A late-wage report from one team stays isolated, even though late wages are signal 3.
+- **Lasting is not systemic:** evidence from 2 periods 6 or more months apart shows that the problem lasts. Say so in the report ("happened again in ..."), but it does not make the risk systemic on its own. One team paid late in March 2025 and again in January 2026 is still that team's problem.
+- **Unknown team:** when the evidence does not say which team, the scope is isolated with `same_team_as_role: null`, and the role's team counts as unknown.
+- No registration (signal 1) is always systemic.
+- In the JSON, list every criterion that holds in `scope_basis`. Any value makes the risk systemic, and the script says which criteria it used; leave the list out or empty when none holds, and the script keeps the scope you give. Say in the report which criteria decided the scope.
 
 ## Score caps
 

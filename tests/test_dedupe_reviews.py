@@ -65,6 +65,18 @@ class ClusterTest(unittest.TestCase):
         self.assertEqual(report["clusters"], [])
         self.assertEqual(report["independent_count"], 2)
 
+    def test_same_author_rewording_is_left_to_reading(self):
+        # The same person tells the same story in new words on another platform. The script only
+        # compares wording, so it must not claim a cluster here; the confidence rubric's
+        # same-author sign (same role, team, dates and details) is what merges them.
+        voz = ("Mình là backend dev team Phoenix, nghỉ tháng 10. Lương tháng 9 về trễ ba tuần, "
+               "OT tối nào cũng có mà không được tính tiền, PM bảo do khách Mỹ ép deadline.")
+        itviec = ("Làm ở dự án Phoenix vị trí backend tới tháng 10 thì nghỉ. Tháng 9 công ty trả lương "
+                  "chậm khoảng 21 ngày; tăng ca buổi tối thường xuyên, không có phụ cấp OT vì khách hàng gấp.")
+        report = run([review("v1", voz, "Voz", "2026-11-02"), review("i1", itviec, "ITviec", "2026-11-05")])
+        self.assertEqual(report["clusters"], [])
+        self.assertEqual(report["independent_count"], 2)
+
     def test_small_edits_still_match(self):
         edited = BASE.replace("rất tốt", "khá tốt").replace("cuối tháng", "cuối quý")
         self.assertEqual(len(run([review("r1", BASE), review("r2", edited)])["clusters"]), 1)

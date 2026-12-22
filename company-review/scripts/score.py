@@ -8,7 +8,7 @@ Usage:
     python3 scripts/score.py evidence.json [--json]
 
 Input example. Optional keys: "score_range" (instead of "score"), "evidence",
-on risks "group", "resolved", "mitigated", "touches_priority", and the whole
+on risks "group", "resolved", "mitigated", "touches_priority", "scope_basis", and the whole
 "source_integrity" and "role_fit" blocks ("role_fit" only when the user sent a CV).
 
 {
@@ -29,7 +29,7 @@ on risks "group", "resolved", "mitigated", "touches_priority", and the whole
     "7": {"confidence": "High", "score": 4}
   },
   "risks": [
-    {"id": "r1", "flag": 3, "status": "confirmed", "scope": "systemic",
+    {"id": "r1", "flag": 3, "status": "confirmed", "scope": "systemic", "scope_basis": ["official_company_wide"],
      "same_team_as_role": null, "independent_sources": 1,
      "latest_evidence_date": "2026-05-10"},
     {"id": "r2", "flag": 10, "status": "confirmed", "scope": "isolated",
@@ -90,7 +90,20 @@ HIGH_FLAGS = {8}  # agreed on 2026-12-21: only signal 8 is High
 WARNING_FLAGS = {7, 9, 10}
 COMPANY_FLAGS = CRITICAL_FLAGS | HIGH_FLAGS | WARNING_FLAGS
 # Flags about the legal entity itself are always systemic.
-ENTITY_LEVEL_FLAGS = {1, 3}
+ENTITY_LEVEL_FLAGS = {1}
+# Reasons that make a risk systemic (references/scoring.md, "Isolated or systemic").
+# Any one is enough; with none, the scope the caller gives is kept, so reports
+# from one team stay isolated, even across several periods (that only shows the
+# problem lasts). The basis decides scope only; confirmation is decided by the caller.
+SCOPE_BASIS = {
+    "official_company_wide": "official document whose scope is the whole company",
+    "several_teams": "evidence from 2 or more teams, roles or offices",
+    "company_policy": "company-level policy or company-wide statement",
+}
+NOT_SCOPE_BASIS = {
+    "several_periods": "2 periods 6 or more months apart show the problem lasts; they do not make it systemic",
+    "official_act": "use official_company_wide, and only when the document covers the whole company",
+}
 # Default group for each flag, used for group score limits.
 FLAG_GROUP = {2: "6", 3: "4", 4: "4", 5: "5", 6: "4", 8: "3", 9: "6", 10: "4"}
 # Highest group score allowed while an open, direct signal sits in the group.
@@ -219,6 +232,14 @@ def validate(data):
             raise InputError(f"{where}.status: expected 'confirmed' or 'suspected'")
         if risk.get("scope") not in ("systemic", "isolated"):
             raise InputError(f"{where}.scope: expected 'systemic' or 'isolated'")
+        basis = risk.get("scope_basis", [])
+        if not isinstance(basis, list):
+            raise InputError(f"{where}.scope_basis: expected a list of: {', '.join(SCOPE_BASIS)}")
+        for b in basis:
+            if b in NOT_SCOPE_BASIS:
+                raise InputError(f"{where}.scope_basis: {b}: {NOT_SCOPE_BASIS[b]}")
+            if b not in SCOPE_BASIS:
+                raise InputError(f"{where}.scope_basis: expected a list of: {', '.join(SCOPE_BASIS)}")
         _check_bool(risk, "same_team_as_role", f"{where}.same_team_as_role", allow_null=True)
         _check_bool(risk, "touches_priority", f"{where}.touches_priority", allow_null=True)
         _check_bool(risk, "resolved", f"{where}.resolved")
@@ -430,7 +451,9 @@ def classify_risk(risk, assessment_date):
         severity = "high"
     else:
         severity = "warning"
-    scope = "systemic" if flag in ENTITY_LEVEL_FLAGS else risk["scope"]
+    basis = sorted(set(risk.get("scope_basis", [])))
+    scope = "systemic" if flag in ENTITY_LEVEL_FLAGS or basis else risk["scope"]
+    raised = scope == "systemic" and risk["scope"] == "isolated"
     age_days = (assessment_date - date.fromisoformat(risk["latest_evidence_date"])).days
     historical = age_days > CURRENT_EVIDENCE_DAYS
     status = risk["status"]
@@ -445,6 +468,8 @@ def classify_risk(risk, assessment_date):
         "severity": severity,
         "status": status,
         "scope": scope,
+        "scope_basis": basis,
+        "scope_raised": raised,
         "historical": historical,
         "direct": direct,
         "independent_sources": risk["independent_sources"],
@@ -737,6 +762,10 @@ def render(result):
         if risk["historical"] and risk["severity"] == "critical":
             state = "historical, remediation not verified"
         extra = [x for x, on in (("resolved", risk["resolved"]), ("mitigated", risk["mitigated"])) if on]
+        if risk["scope_basis"]:
+            extra.append("systemic because: " + "; ".join(SCOPE_BASIS[b] for b in risk["scope_basis"]))
+        if risk["scope_raised"]:
+            extra.append("given as isolated, raised to systemic")
         suffix = f", {', '.join(extra)}" if extra else ""
         lines.append(f"- Risk {risk['id']}: signal {risk['flag']}, {risk['severity']}, {state}, {risk['scope']}{suffix}")
     if result["open_warnings_disclosed"]:

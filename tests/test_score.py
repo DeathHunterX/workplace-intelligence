@@ -125,7 +125,7 @@ class CriticalRulesTest(unittest.TestCase):
         self.assertEqual(result["group_scores"]["4"], [0.0, 0.0])
 
     def test_confirmed_critical_with_too_little_data(self):
-        data = case(risks=[risk(3)])
+        data = case(risks=[risk(3, scope_basis=["official_company_wide"])])
         for key in ("2", "3", "6", "7"):
             data["groups"][key] = {"confidence": "Low"}
         result = score.evaluate(data)
@@ -148,10 +148,60 @@ class CriticalRulesTest(unittest.TestCase):
         self.assertEqual(result["recommendation"], "Not recommended")
         self.assertEqual(result["cap_applied"], 40)
 
-    def test_entity_level_flag_is_always_systemic(self):
-        result = score.evaluate(case(risks=[risk(3, scope="isolated", same_team=False)]))
+    def test_court_ruling_is_systemic_whatever_the_given_scope(self):
+        result = score.evaluate(case(risks=[risk(3, scope="isolated", same_team=False, scope_basis=["official_company_wide"])]))
         self.assertEqual(result["risks"][0]["scope"], "systemic")
+        self.assertTrue(result["risks"][0]["scope_raised"])
         self.assertEqual(result["recommendation"], "Not recommended")
+
+    def test_each_scope_basis_makes_a_risk_systemic(self):
+        for basis in ("several_teams", "company_policy"):
+            result = score.evaluate(case(risks=[risk(4, scope="isolated", same_team=False, scope_basis=[basis])]))
+            self.assertEqual(result["risks"][0]["scope"], "systemic", basis)
+            self.assertEqual(result["recommendation"], "Not recommended", basis)
+
+    def test_one_team_late_twice_six_months_apart_stays_a_team_issue(self):
+        # Late pay in one team in 2025-03 and again in 2026-01: lasting, not company-wide.
+        result = score.evaluate(case(risks=[risk(3, scope="isolated", same_team=False, date="2026-01-15")]))
+        self.assertEqual(result["risks"][0]["scope"], "isolated")
+        self.assertEqual(result["risk_level"], "critical confirmed (isolated)")
+        self.assertEqual(result["recommendation"], "Think carefully")
+        with self.assertRaises(score.InputError) as caught:
+            score.evaluate(case(risks=[risk(3, scope="isolated", same_team=False, scope_basis=["several_periods"])]))
+        self.assertIn("lasts", str(caught.exception))
+
+    def test_official_document_about_one_unit_keeps_its_scope(self):
+        # A ruling about 2 workers of one centre confirms the risk but does not cover the whole company.
+        result = score.evaluate(case(risks=[risk(3, scope="isolated", same_team=False)]))
+        self.assertEqual(result["risks"][0]["scope"], "isolated")
+        with self.assertRaises(score.InputError):
+            score.evaluate(case(risks=[risk(3, scope_basis=["official_act"])]))
+
+    def test_unknown_scope_basis_is_rejected(self):
+        with self.assertRaises(score.InputError):
+            score.evaluate(case(risks=[risk(4, scope_basis=["many_reviews"])]))
+
+    def test_no_registration_flag_is_always_systemic(self):
+        result = score.evaluate(case(risks=[risk(1, scope="isolated", same_team=False)]))
+        self.assertEqual(result["risks"][0]["scope"], "systemic")
+
+    def test_wage_reports_from_another_team_keep_their_scope(self):
+        # Regression: employee reports of late wages in another team are not a legal-entity signal.
+        result = score.evaluate(case(risks=[risk(3, scope="isolated", same_team=False)]))
+        self.assertEqual(result["risks"][0]["scope"], "isolated")
+        self.assertEqual(result["risk_level"], "critical confirmed (isolated)")
+        self.assertEqual(result["recommendation"], "Think carefully")
+        self.assertEqual(result["cap_applied"], 60)
+
+    def test_wage_reports_in_the_role_team_still_block(self):
+        result = score.evaluate(case(risks=[risk(3, scope="isolated", same_team=True)]))
+        self.assertEqual(result["recommendation"], "Not recommended")
+        self.assertEqual(result["cap_applied"], 40)
+
+    def test_signal_3_without_scope_basis_keeps_given_scope(self):
+        result = score.evaluate(case(risks=[risk(3, scope="systemic")]))
+        self.assertEqual(result["risks"][0]["scope"], "systemic")
+        self.assertEqual(result["risks"][0]["scope_basis"], [])
 
     def test_suspected_single_source_does_not_cut_score(self):
         result = score.evaluate(case(risks=[risk(4, status="suspected", sources=1)]))

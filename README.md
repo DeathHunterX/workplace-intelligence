@@ -64,7 +64,8 @@ workplace-intelligence/
 │       ├── report-template.md
 │       └── templates/            # default notes: company, assessment, evidence log, application, JD, CV
 ├── evals/
-│   └── cases.md                  # sample cases and expected results
+│   ├── cases.md                  # sample cases and expected results
+│   └── results/                  # recorded validation runs (no real company names)
 ├── scripts/
 │   └── validate_skill.py         # maintainer check of the skill format (not part of the skill)
 └── tests/

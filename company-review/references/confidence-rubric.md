@@ -49,10 +49,30 @@ Record the narrowest scope the source supports: company-wide, a named department
 
 Group claims into clusters before counting them. Count clusters, not copies.
 
-Two pieces of evidence belong to the same cluster when any of these holds:
-- near-identical wording, the same distinctive story, or the same figures and dates;
-- one cites, quotes or reposts the other (press repeating a Facebook post, a review cross-posted to a group);
-- the same author signal (same role, team, date and details) on different platforms.
+Two pieces of evidence belong to the same cluster when they are not independent: one depends on the other, or both come from the same person. Weigh these signs together instead of applying one test:
+
+| Sign of dependence | Strength | Example |
+|---|---|---|
+| Near-identical wording, or the same unusual phrasing, examples or details | Strong | A review on ITviec copied word for word into a Facebook group |
+| One cites, quotes, links or reposts the other | Strong | A news item that says "according to a post in a Facebook group" |
+| The same author: same handle, or the same role, team, dates and personal details on different platforms | Strong | A "backend dev, team Phoenix, left in October" account on Voz and on ITviec |
+| Same channel and timing: posted in the same thread or group within a few days, echoing an earlier post | Weak | Several comments under one post repeating its claim |
+| No basis of its own: a press item that names no source and repeats nothing beyond one earlier post | Weak | A short article that only restates a viral post |
+
+Worked examples:
+
+| Two pieces of evidence | Signs | Decision |
+|---|---|---|
+| An ITviec review and a Facebook group post with the same text | Near-identical wording (strong) | One cluster; the post is "duplicate of" the review |
+| A Voz post "backend dev, team Phoenix, left in October, September salary 3 weeks late" and an ITviec review "backend on the Phoenix project until October, September pay about 21 days late", in different words | Same author: same role, team, dates and details (strong); `dedupe_reviews.py` cannot see it | One cluster; say the two look like one person |
+| A news article that interviews staff and asks the company, and an employee's own ITviec review, both about unpaid OT in June–August | Same event only; the article has its own basis | Two clusters |
+| Three comments under one Facebook post, posted the same day, each saying "same here" | Same channel and timing (weak) + no basis of their own (weak) | One cluster with the post |
+| Two reviews from different teams, a month apart, both saying pay is late | No sign of dependence | Two clusters |
+
+- One strong sign is enough to put the two in one cluster. Weak signs count only together: two or more weak signs make one cluster.
+- Sharing the event's dates, figures or team is not a sign of dependence on its own: independent reports of one real event always share them. An employee's own account and a press report about the same months stay separate clusters when the report has its own basis (it names a source, quotes a document, interviews people or the company, or adds details the account lacks).
+- Different authors in different channels, each with details of their own, are independent even when they describe the same event.
+- Say in the report which signs decided each merge. If the signs are mixed and you still cannot tell, say so and count them as one cluster.
 
 Rules:
 - Each cluster counts once, at the tier of its best original source. In Sources, mark each copy "duplicate of [n]".
