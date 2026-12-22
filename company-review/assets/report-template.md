@@ -1,7 +1,7 @@
 # Review: <Company name> — <YYYY-MM-DD>
 
 ## Summary
-<!-- Outside v1 scope: replace the Recommendation, Workplace Quality Score, Risk level and Role Fit Score lines with "Outside v1 scope: limited review, no score or recommendation", and keep Warning signs, Legal entity profile (Vietnamese tax code only), JD comparison, Questions to ask the recruiter and Search coverage. -->
+<!-- Outside v1 scope: replace the Recommendation, Workplace Quality Score, Risk level and Role Fit Score lines with "Outside v1 scope: limited review, no score or recommendation. This is not a full assessment and gives no basis for a direct comparison with a review of a company in v1 scope." Use no recommendation label anywhere, the Conclusion included. Keep Warning signs, Legal entity profile (Vietnamese tax code only), JD comparison, Questions to ask the recruiter and Search coverage. -->
 - Recommendation: Go ahead | Continue but clarify first | Think carefully | Not recommended | Not enough basis
   - Reason: <which condition held>
   - Supporting evidence: [n], [m]

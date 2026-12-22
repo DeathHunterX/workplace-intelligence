@@ -17,9 +17,10 @@ The user decides. The skill provides evidence with confidence levels, a score, a
 - Other industries and international companies hiring remotely are not supported yet.
 
 Outside v1 scope (not an IT company, or not operating in Vietnam):
-- Before any research, tell the user clearly that this version only covers IT companies in Vietnam, say what a limited review covers and what it leaves out, and ask whether to continue. If the user says no, stop.
+- Before any research, tell the user clearly that this version only covers IT companies in Vietnam, say what a limited review covers and what it leaves out, and ask whether to continue. Continue only after the user agrees; if they say no or do not answer, stop.
 - If the user says yes, run a limited review: identify the legal entity (step 2, only when the company has a Vietnamese tax code), collect warning signs with `references/red-flags.md`, compare the JD with what you find, and write the questions to ask the recruiter. Every other rule still applies (sources, confidence, privacy, boundaries).
-- Do not compute group scores, the Workplace Quality Score, the Role Fit Score or a recommendation, and do not run `scripts/score.py`: the sources, pay data and scoring rubric are calibrated for IT companies in Vietnam, so a score would mislead. Open the report with "Outside v1 scope: limited review, no score or recommendation" in place of the scores and recommendation.
+- Skip step 6 entirely: do not compute group scores, the Workplace Quality Score, the overall risk level, the Role Fit Score or a recommendation, do not run `scripts/score.py`, and do not use any recommendation label (such as "Go ahead" or "Not recommended") anywhere in the report, the conclusion included. The sources, pay data and scoring rubric are calibrated for IT companies in Vietnam, so a score or label would mislead. Warning signs are still listed one by one with their level.
+- Open the report with "Outside v1 scope: limited review, no score or recommendation. This is not a full assessment and gives no basis for a direct comparison with a review of a company in v1 scope." in place of the scores and recommendation. When saving, fill the assessment's score and recommendation fields with "none (outside v1 scope)".
 
 Out of scope: ranking companies against each other; investigating specific individuals beyond their public role; legal advice on contracts; signing in to the user's accounts on any site.
 
@@ -87,11 +88,11 @@ The JD comparison always goes in its own "JD comparison" section of the report, 
 
 ### 6. Score and recommend
 
-Read `references/scoring.md`. Write the evidence summary as JSON (group confidences and scores, risks with their state, scope, sources and dates) and run `python3 scripts/score.py evidence.json`. It returns group scores, the Workplace Quality Score or "not enough basis", any cap, the risk level, overall confidence, evidence coverage and the recommendation with its reasons. With a CV, add the `role_fit` block to get the Role Fit Score; it never changes the recommendation. You may choose a more cautious recommendation only with a stated reason, never a less cautious one. If code execution is not available, apply the rules in `references/scoring.md` by hand and say so.
+Skip this step for a company outside v1 scope (see Scope). Read `references/scoring.md`. Write the evidence summary as JSON (group confidences and scores, risks with their state, scope, sources and dates) and run `python3 scripts/score.py evidence.json`. It returns group scores, the Workplace Quality Score or "not enough basis", any cap, the risk level, overall confidence, evidence coverage and the recommendation with its reasons. With a CV, add the `role_fit` block to get the Role Fit Score; it never changes the recommendation. You may choose a more cautious recommendation only with a stated reason, never a less cautious one. If code execution is not available, apply the rules in `references/scoring.md` by hand and say so.
 
 ### 7. Write the report
 
-Follow `assets/report-template.md`. The report opens with the recommendation, scores and warning signs, so the user can decide within the first 30 seconds whether to read on. Every statement comes with its source, claim type, scope and confidence level, and inferences are labelled as such. End with the list of questions to ask the recruiter, prioritising those tied to points that are still vague or conflicting.
+Follow `assets/report-template.md`. The report opens with the recommendation, scores and warning signs (or, outside v1 scope, with the limited-review notice and warning signs), so the user can decide within the first 30 seconds whether to read on. Every statement comes with its source, claim type, scope and confidence level, and inferences are labelled as such. End with the list of questions to ask the recruiter, prioritising those tied to points that are still vague or conflicting.
 
 - Quick mode: keep only Summary, Warning signs, Legal entity profile, JD comparison, Questions to ask the recruiter, Search coverage.
 - With an offer: add the "Offer review" section.

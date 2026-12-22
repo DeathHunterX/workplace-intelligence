@@ -20,6 +20,8 @@ Checks (FAIL makes the exit code 1; WARN and INFO do not):
 - Skill scripts import only the Python standard library.
 - No cache folders (__pycache__, .ruff_cache) inside the skill folder.
 - The folder trees in README.md and README.vi.md match each other and the repo.
+- No *.local.md file (local data such as the real companies used for evals)
+  is tracked by git, even one committed before the ignore rule existed.
 - WARN: backslash paths, open TODO(Loi) notes. INFO: links between reference files.
 
 Limits: the frontmatter parser reads single-line "key: value" entries only,
@@ -33,6 +35,7 @@ import argparse
 import ast
 import os
 import re
+import subprocess
 import sys
 
 SKILL_NAME = "company-review"
@@ -213,6 +216,21 @@ def check_readmes(report, root):
                      ", ".join(sorted(en ^ vi)))
 
 
+def check_local_files(report, root):
+    """Fail when git tracks any *.local.md file; such files hold local data and must stay out of the repo."""
+    try:
+        result = subprocess.run(["git", "-C", root, "ls-files", "-z", "--", "*.local.md"],
+                                capture_output=True, text=True, check=False, timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        report.add("INFO", "tracked *.local.md files not checked", "git is not available")
+        return
+    if result.returncode != 0:
+        report.add("INFO", "tracked *.local.md files not checked", "not a git repository")
+        return
+    tracked = sorted(p for p in result.stdout.split("\0") if p)
+    report.check("no *.local.md file is tracked by git", not tracked, ", ".join(tracked))
+
+
 def validate(root):
     report = Report()
     skill_dir = os.path.join(root, SKILL_NAME)
@@ -234,6 +252,7 @@ def validate(root):
     check_scripts(report, skill_dir, files)
     check_text(report, root)
     check_readmes(report, root)
+    check_local_files(report, root)
     return report
 
 

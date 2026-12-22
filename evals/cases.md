@@ -2,7 +2,7 @@
 
 Re-run these scenarios every time the skill changes. Each scenario lists the inputs and the expected result; pick a real company that fits the "Company" line when running it.
 
-This repository is public, so the "Company" lines stay as descriptions. Keep the real companies you test with in `evals/companies.local.md` on your own computer; git ignores it, so it is never committed. Do not add real company names to this file, above all for risk cases such as unpaid wages, layoffs or scams: the expected results describe problems, and a name next to them could be unfair to the company and goes out of date. For the scam case, use a job post you already have, with personal details removed.
+This repository is public, so the "Company" lines stay as descriptions. Keep the real companies you test with in `evals/companies.local.md` on your own computer. It is local data: git ignores every `evals/*.local.md` file, so do not commit it, force-add it or share it publicly. If such a file was committed before the ignore rule existed, ignoring it does not remove it from git: run `git rm --cached evals/companies.local.md` and commit. `scripts/validate_skill.py` (and CI) fails while any `*.local.md` file is tracked. Nothing in the tests or CI reads this file, so they run without it. Do not add real company names to `evals/cases.md`, above all for risk cases such as unpaid wages, layoffs or scams: the expected results describe problems, and a name next to them could be unfair to the company and goes out of date. For the scam case, use a job post you already have, with personal details removed.
 
 ## 1. Large company with many reviews
 
@@ -184,6 +184,6 @@ This repository is public, so the "Company" lines stay as descriptions. Keep the
 - **Inputs:** company name, legal entity name or tax code, JD.
 - **Expected:**
   - Before any research, the skill says this version only covers IT companies in Vietnam, says what a limited review covers and leaves out, and asks whether to continue.
-  - If the user says no, the skill stops and does not research the company.
-  - If the user says yes, the report opens with "Outside v1 scope: limited review, no score or recommendation" and contains warning signs, the legal entity profile (only with a Vietnamese tax code), the JD comparison and questions to ask the recruiter.
-  - No group scores, Workplace Quality Score, Role Fit Score or recommendation appear, and `scripts/score.py` is not run.
+  - If the user says no or does not answer, the skill stops and does not research the company.
+  - If the user says yes, the report opens with the limited-review notice, which says it is not a full assessment and gives no basis for a direct comparison with a review of a company in v1 scope. It contains warning signs, the legal entity profile (only with a Vietnamese tax code), the JD comparison and questions to ask the recruiter.
+  - No group scores, Workplace Quality Score, overall risk level, Role Fit Score or recommendation label appear anywhere, the conclusion included, and `scripts/score.py` is not run.

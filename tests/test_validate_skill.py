@@ -2,6 +2,7 @@
 
 import os
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -104,6 +105,49 @@ class BrokenCopyTest(unittest.TestCase):
     def test_long_skill_body_fails(self):
         self.edit("company-review/SKILL.md", "# Company review before applying", "# Company review before applying" + "\n" * 500)
         self.assert_fails("under 500 lines")
+
+
+class LocalFileTest(unittest.TestCase):
+    """*.local.md files hold local data (real companies for evals) and must never be tracked."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.root = os.path.join(self.tmp, "repo")
+        shutil.copytree(REPO, self.root, ignore=shutil.ignore_patterns(".git", "__pycache__", ".ruff_cache"))
+        subprocess.run(["git", "init", "-q", self.root], check=True)
+        subprocess.run(["git", "-C", self.root, "add", "-A"], check=True)
+        with open(os.path.join(self.root, "evals", "companies.local.md"), "w", encoding="utf-8") as handle:
+            handle.write("# local only\n")
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp)
+
+    def test_ignored_local_file_is_not_tracked(self):
+        subprocess.run(["git", "-C", self.root, "add", "-A"], check=True)
+        listed = subprocess.run(["git", "-C", self.root, "ls-files", "evals"], capture_output=True, text=True,
+                                check=True).stdout
+        self.assertNotIn("companies.local.md", listed)
+        self.assertEqual(failures(validate_skill.validate(self.root)), [])
+
+    def test_force_added_local_file_fails(self):
+        subprocess.run(["git", "-C", self.root, "add", "-f", "evals/companies.local.md"], check=True)
+        names = failures(validate_skill.validate(self.root))
+        self.assertIn("no *.local.md file is tracked by git", names)
+
+    def test_local_file_tracked_before_the_ignore_rule_fails(self):
+        with open(os.path.join(self.root, ".gitignore"), "w", encoding="utf-8") as handle:
+            handle.write("__pycache__/\n")
+        subprocess.run(["git", "-C", self.root, "add", "-A"], check=True)
+        with open(os.path.join(self.root, ".gitignore"), "a", encoding="utf-8") as handle:
+            handle.write("evals/*.local.md\n")
+        names = failures(validate_skill.validate(self.root))
+        self.assertIn("no *.local.md file is tracked by git", names)
+
+    def test_repo_without_git_is_only_a_note(self):
+        shutil.rmtree(os.path.join(self.root, ".git"))
+        report = validate_skill.validate(self.root)
+        self.assertEqual(failures(report), [])
+        self.assertTrue(any(r[0] == "INFO" and "not checked" in r[1] for r in report.rows))
 
 
 class CliTest(unittest.TestCase):
