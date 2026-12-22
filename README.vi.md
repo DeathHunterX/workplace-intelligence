@@ -47,7 +47,7 @@ Năm nhãn khuyến nghị (skill dịch nhãn theo ngôn ngữ của báo cáo)
 | Tiếp tục nhưng cần làm rõ trước (Continue but clarify first) | Còn điểm cần được trả lời, ví dụ một Critical còn nghi vấn từ một nguồn hoặc điểm văn hóa lẫn lộn |
 | Cân nhắc kỹ (Think carefully) | Có mối lo đáng kể, ví dụ một Critical đã xác nhận nhưng chỉ ở team khác hoặc chưa rõ team, một Critical còn nghi vấn từ 2 nguồn độc lập trở lên hoặc một tín hiệu High đã kiểm chứng mà chưa được giảm nhẹ |
 | Không khuyến nghị (Not recommended) | Critical đã xác nhận ở phạm vi toàn công ty hoặc đúng nhóm của vị trí, không tìm thấy đăng ký kinh doanh hoặc công ty đã ngừng hoạt động, hoặc đã xác nhận việc yêu cầu ứng viên nộp tiền |
-| Chưa đủ cơ sở (Not enough basis) | Bằng chứng phủ dưới 50% tiêu chí (tính theo trọng số), hoặc độ tin cậy chung là Low |
+| Chưa đủ cơ sở (Not enough basis) | Bằng chứng phủ dưới 50% tiêu chí (tính theo trọng số), hoặc độ tin cậy chung là Thấp |
 
 Điều kiện đầy đủ và thứ tự xét nằm trong [scoring.md](company-review/references/scoring.md).
 
