@@ -84,7 +84,7 @@ Rules:
 
 - **High:** an A source, or recent agreeing clusters from 2 or more independent B publishers, with no unexplained B-level conflict.
 - **Medium:** B evidence from one publisher only (including 3 or more independent reviews on one platform), or old B sources, or B evidence with an unexplained conflict.
-- **Low:** only C, D or H sources, only 1–2 reviews, or nothing found.
+- **Low:** only C, D or H sources, only 1–2 reviews on one platform, or nothing found. Two reviews on two platforms are two publishers, so the High and Medium rules above apply to them.
 
 ## Overall confidence and fit with priorities
 

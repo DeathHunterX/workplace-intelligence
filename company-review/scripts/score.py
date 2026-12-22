@@ -8,7 +8,7 @@ Usage:
     python3 scripts/score.py evidence.json [--json]
 
 Input example. Optional keys: "score_range" (instead of "score"), "evidence",
-on risks "group", "resolved", "mitigated", "touches_priority", "scope_basis", and the whole
+on risks "group" (a string or a number), "resolved", "mitigated", "touches_priority", "scope_basis", and the whole
 "source_integrity" and "role_fit" blocks ("role_fit" only when the user sent a CV).
 
 {
@@ -191,6 +191,9 @@ def validate(data):
     _parse_date(data.get("assessment_date"), "assessment_date")
     if data.get("mode", "thorough") not in ("quick", "thorough"):
         raise InputError("mode: expected 'quick' or 'thorough'")
+    for key in ("registration_found", "operating"):
+        if data.get(key, "missing") not in (True, False, None):
+            raise InputError(f"{key}: expected true, false or null (null = could not be verified)")
     groups = data.get("groups")
     if not isinstance(groups, dict):
         raise InputError("groups: expected an object keyed by group number")
@@ -250,8 +253,12 @@ def validate(data):
         if not isinstance(sources, int) or isinstance(sources, bool) or sources < 1:
             raise InputError(f"{where}.independent_sources: expected a whole number of 1 or more")
         _parse_date(risk.get("latest_evidence_date"), f"{where}.latest_evidence_date")
+        if isinstance(risk.get("group"), int) and not isinstance(risk.get("group"), bool):
+            risk["group"] = str(risk["group"])
         if "group" in risk and risk["group"] not in SCORED_GROUPS:
             raise InputError(f"{where}.group: expected a group number from 2 to 7")
+    if "posting" in data:
+        _validate_posting(data["posting"], risks)
     if "role_fit" in data:
         _validate_role_fit(data["role_fit"])
     flags = data.get("source_integrity", [])
@@ -262,6 +269,65 @@ def validate(data):
         if not isinstance(item, dict) or not isinstance(item.get("source"), str):
             raise InputError(f"{where}: expected an object with a 'source' string")
         _check_bool(item, "reliable_content_kept", f"{where}.reliable_content_kept")
+
+
+POSTING_PAYMENT = ("condition", "unclear", "not_condition")
+
+
+def _validate_posting(posting, risks):
+    """Check the optional block about the job post or offer under review."""
+    if not isinstance(posting, dict):
+        raise InputError("posting: expected an object")
+    if posting.get("payment") not in POSTING_PAYMENT:
+        raise InputError(
+            "posting.payment: expected 'condition' (paying is a condition of being hired or starting), "
+            "'unclear' (a payment is mentioned but it is not clear that it is required) or "
+            "'not_condition' (a payment is mentioned but the job does not depend on it)"
+        )
+    _check_bool(posting, "issuer_verified", "posting.issuer_verified")
+    if "issuer_verified" not in posting:
+        raise InputError("posting.issuer_verified: required; true only when the post or offer is checked to come from the company")
+    if posting["payment"] == "condition" and posting["issuer_verified"]:
+        confirmed = [r for r in risks if r.get("flag") == 2 and r.get("status") == "confirmed" and not r.get("resolved")]
+        if not confirmed:
+            raise InputError(
+                "posting: a post or offer that the company itself issued and that makes payment a condition "
+                "of hiring confirms signal 2; add it to risks as an open, confirmed flag-2 risk"
+            )
+
+
+def evaluate_posting(posting, risks):
+    """Return the label for the post or offer under review; it never changes the company assessment."""
+    if posting is None:
+        return None, []
+    notes = []
+    label = None
+    reasons = []
+    if posting["payment"] == "condition":
+        label = "Not recommended"
+        if posting["issuer_verified"]:
+            reasons.append("The company's own post or offer makes payment a condition of hiring; "
+                           "the company assessment counts it as confirmed signal 2.")
+        else:
+            reasons.append("This post or offer makes payment a condition of hiring. Who posted it is not verified, "
+                           "so it is not counted in the company assessment.")
+            for r in risks:
+                if r["flag"] == 2:
+                    notes.append(f"Check that risk {r['id']} does not rest on the unverified post or offer: "
+                                 "an unverified post is not evidence about the company.")
+    elif posting["payment"] == "unclear":
+        notes.append("The post or offer mentions a payment, but it is not clear that paying is a condition of "
+                     "hiring: warn the user and ask them or the recruiter before giving the post any label.")
+    else:
+        notes.append("The payment the post or offer mentions is not a condition of hiring, so it is not signal 2; "
+                     "mention it only as information.")
+    result = {
+        "payment": posting["payment"],
+        "issuer_verified": posting["issuer_verified"],
+        "label": label,
+        "reasons": reasons,
+    }
+    return result, notes
 
 
 def _check_no_contact(text, field):
@@ -570,7 +636,14 @@ def evaluate(data):
     coverage = sum(WEIGHTS[k] for k, v in scores.items() if v is not None)
     confidence = overall_confidence(confidences, mode)
 
-    entity_ok = data.get("registration_found", True) and data.get("operating", True)
+    entity_ok = data["registration_found"] is not False and data["operating"] is not False
+    unverified = [k for k in ("registration_found", "operating") if data[k] is None]
+    if unverified:
+        notes.append("Business registration or operating status could not be verified ("
+                     + ", ".join(unverified) + " is null): say so in the report and ask the user to check the "
+                     "official lookup.")
+        if groups["1"]["confidence"] == "High":
+            notes.append("Group 1 confidence is High although registration is not verified: check it.")
     critical = [r for r in open_risks if r["severity"] == "critical"]
     confirmed_direct = [r for r in critical if r["status"] == "confirmed" and r["direct"]]
     confirmed_isolated = [r for r in critical if r["status"] == "confirmed" and not r["direct"]]
@@ -693,6 +766,10 @@ def evaluate(data):
     # Role fit is about the user and the role; it never changes the company's risk or recommendation.
     role_fit = evaluate_role_fit(data["role_fit"]) if "role_fit" in data else None
 
+    # The post or offer label is about that post or offer only; it never changes the company assessment.
+    posting, posting_notes = evaluate_posting(data.get("posting"), risks)
+    notes.extend(posting_notes)
+
     return {
         "role_fit": role_fit,
         "group_scores": {k: (None if v is None else list(v)) for k, v in scores.items()},
@@ -710,6 +787,7 @@ def evaluate(data):
         "source_integrity": source_integrity,
         "recommendation": level,
         "recommendation_reasons": reasons,
+        "posting": posting,
         "notes": notes,
     }
 
@@ -740,6 +818,15 @@ def render(result):
     lines.append(f"- Recommendation: {result['recommendation']}")
     for reason in result["recommendation_reasons"]:
         lines.append(f"  - {reason}")
+    posting = result.get("posting")
+    if posting and posting["label"]:
+        lines.append(f"- Post or offer under review: {posting['label']} "
+                     "(this post or offer only; the company recommendation above is separate)")
+        for reason in posting["reasons"]:
+            lines.append(f"  - {reason}")
+    elif posting and posting["payment"] == "unclear":
+        lines.append("- Post or offer under review: no label yet; it mentions a payment and it is not clear "
+                     "that paying is required (ask first)")
     lines.append(f"- Workplace Quality Score: {format_total(result)}")
     lines.append(f"- Risk level: {result['risk_level']}")
     lines.append(f"- Overall confidence: {result['overall_confidence']}")

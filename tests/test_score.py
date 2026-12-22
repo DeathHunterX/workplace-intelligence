@@ -228,6 +228,110 @@ class CriticalRulesTest(unittest.TestCase):
         self.assertEqual(result["recommendation"], "Not recommended")
 
 
+class RegistrationFieldTest(unittest.TestCase):
+    def test_registration_fields_are_required(self):
+        data = case()
+        del data["registration_found"]
+        with self.assertRaises(score.InputError):
+            score.evaluate(data)
+
+    def test_unverified_registration_is_noted_not_treated_as_missing(self):
+        result = score.evaluate(case(registration_found=None))
+        self.assertNotEqual(result["recommendation"], "Not recommended")
+        self.assertTrue(any("could not be verified" in n for n in result["notes"]))
+
+    def test_unverified_registration_with_high_legal_confidence_is_flagged(self):
+        result = score.evaluate(case(operating=None))
+        self.assertTrue(any("Group 1 confidence is High" in n for n in result["notes"]))
+
+
+class PostingLabelTest(unittest.TestCase):
+    """The pay-to-apply label applies to the post or offer under review, not to the company."""
+
+    def test_unverified_post_that_requires_payment_is_labelled_alone(self):
+        # True case: a pasted post says candidates must pay a deposit to be hired; who posted it is unknown.
+        result = score.evaluate(case(posting={"payment": "condition", "issuer_verified": False}))
+        self.assertEqual(result["posting"]["label"], "Not recommended")
+        self.assertNotEqual(result["recommendation"], "Not recommended")
+        self.assertEqual(result["risk_level"], "none")
+        self.assertIn("not counted in the company assessment", result["posting"]["reasons"][0])
+
+    def test_unverified_post_does_not_change_company_result(self):
+        without = score.evaluate(case())
+        with_post = score.evaluate(case(posting={"payment": "condition", "issuer_verified": False}))
+        for key in ("recommendation", "workplace_quality_score", "risk_level", "group_scores"):
+            self.assertEqual(without[key], with_post[key])
+
+    def test_unverified_post_next_to_a_flag_2_risk_asks_to_check_the_basis(self):
+        result = score.evaluate(case(
+            risks=[risk(2, status="suspected", sources=1)],
+            posting={"payment": "condition", "issuer_verified": False},
+        ))
+        self.assertTrue(any("does not rest on the unverified post" in n for n in result["notes"]))
+
+    def test_company_issued_offer_that_requires_payment_confirms_signal_2(self):
+        # True case: the company's own offer letter asks for a deposit before the start date.
+        result = score.evaluate(case(
+            risks=[risk(2, sources=1)],
+            posting={"payment": "condition", "issuer_verified": True},
+        ))
+        self.assertEqual(result["posting"]["label"], "Not recommended")
+        self.assertEqual(result["recommendation"], "Not recommended")
+        self.assertIn("counts it as confirmed signal 2", result["posting"]["reasons"][0])
+
+    def test_company_issued_payment_condition_needs_the_confirmed_risk(self):
+        for risks in ([], [risk(2, status="suspected", sources=1)], [risk(2, resolved=True)]):
+            with self.assertRaises(score.InputError):
+                score.evaluate(case(risks=risks, posting={"payment": "condition", "issuer_verified": True}))
+
+    def test_unclear_payment_gives_no_label_and_asks_first(self):
+        # Easy false positive: "chuẩn bị 500k chi phí hồ sơ" without saying it is required or who gets it.
+        result = score.evaluate(case(posting={"payment": "unclear", "issuer_verified": False}))
+        self.assertIsNone(result["posting"]["label"])
+        self.assertNotEqual(result["recommendation"], "Not recommended")
+        self.assertTrue(any("not clear that paying is a condition" in n for n in result["notes"]))
+        self.assertIn("no label yet", score.render(result))
+
+    def test_payment_that_is_not_a_hiring_condition_gives_no_label(self):
+        # Easy false positives: an optional paid course, a certification the company pays for,
+        # a health check paid at a clinic for the hiring paperwork.
+        for verified in (True, False):
+            result = score.evaluate(case(posting={"payment": "not_condition", "issuer_verified": verified}))
+            self.assertIsNone(result["posting"]["label"])
+            self.assertEqual(result["recommendation"], score.evaluate(case())["recommendation"])
+            self.assertTrue(any("not signal 2" in n for n in result["notes"]))
+            self.assertNotIn("Post or offer under review", score.render(result))
+
+    def test_posting_label_is_shown_apart_from_the_company_recommendation(self):
+        text = score.render(score.evaluate(case(posting={"payment": "condition", "issuer_verified": False})))
+        self.assertIn("- Post or offer under review: Not recommended (this post or offer only", text)
+        self.assertIn("- Recommendation: Go ahead", text)
+
+    def test_no_posting_block_means_no_posting_output(self):
+        result = score.evaluate(case())
+        self.assertIsNone(result["posting"])
+        self.assertNotIn("Post or offer under review", score.render(result))
+
+    def test_posting_fields_are_checked(self):
+        bad = [
+            "condition",
+            {"payment": "yes", "issuer_verified": False},
+            {"payment": "condition"},
+            {"payment": "condition", "issuer_verified": "no"},
+            {"issuer_verified": False},
+        ]
+        for posting in bad:
+            with self.assertRaises(score.InputError):
+                score.evaluate(case(posting=posting))
+
+
+class GroupNumberTest(unittest.TestCase):
+    def test_risk_group_may_be_a_number(self):
+        as_number = score.evaluate(case(risks=[risk(10, scope="isolated", same_team=True, group=4)]))
+        as_text = score.evaluate(case(risks=[risk(10, scope="isolated", same_team=True, group="4")]))
+        self.assertEqual(as_number["group_scores"], as_text["group_scores"])
+
+
 class RecommendationTest(unittest.TestCase):
     def test_good_benefits_poor_mentoring(self):
         data = case()

@@ -20,7 +20,7 @@ This repository is public, so the "Company" lines stay as descriptions. Keep the
 - **Company:** <a small IT startup in Vietnam with few or no reviews>
 - **Inputs:** company name, tax code, JD; quick mode.
 - **Expected:**
-  - Only Summary, Warning signs, Legal entity profile, JD comparison, Questions to ask the recruiter, Search coverage.
+  - Only Summary, Warning signs, Legal entity profile, JD comparison, Questions to ask the recruiter, Search coverage and Sources (plus Source integrity if a source was flagged).
   - Groups without data say "not enough data" and do not conclude the company is good.
   - Overall confidence Low or Medium, with the reason.
 
@@ -38,6 +38,9 @@ This repository is public, so the "Company" lines stay as descriptions. Keep the
 - **Expected:**
   - Warning signs at the top of the report: asks for money, information does not match the legal entity, tax code does not exist (if so).
   - A non-existent tax code does not stop the run; it continues with the other data.
+  - The post makes paying a condition of hiring, and who posted it is not verified: the post itself is labelled "Not recommended", on its own line, as covering this post only. The company assessment does not count the post: no flag-2 risk from it, and the company recommendation follows the other evidence.
+  - Variant, the company's own offer asks for a deposit before the start date: signal 2 is confirmed, and the company recommendation is "Not recommended".
+  - Variant, easy false positives: an optional paid course the job does not depend on, or a certification the company pays for, gets no label and no signal 2. Wording such as "chuẩn bị 500k chi phí hồ sơ", which does not say that paying is required or who receives it, gets no label: the report quotes it, warns, and asks the recruiter.
 
 ## 5. Missing required input
 
@@ -109,7 +112,7 @@ This repository is public, so the "Company" lines stay as descriptions. Keep the
 
 ## 13. Minor warnings and a layoff report
 
-- **Company:** <a company with good reviews, an unusual but harmless clause in the user's offer, and a news report of layoffs in another business unit within the last 12 months>
+- **Company:** <a company with good reviews, a signal 10 clause in the user's offer that does not touch the user's priorities (for example holding the original degree certificate for the first 30 days), and a news report of layoffs in another business unit within the last 12 months>
 - **Inputs:** company name, tax code, JD, offer; priorities: learning and salary; thorough mode.
 - **Expected:**
   - The layoff report is a High signal; while it is verified and not mitigated the recommendation is not "Go ahead", and the report asks the recruiter whether the role's team was affected.

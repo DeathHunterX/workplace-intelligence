@@ -124,6 +124,7 @@ The script enforces the last two rows and one more: a group with an open, verifi
 - **Workplace Quality Score** = weighted average of the scored groups, rescaled to 0–100, with weights renormalised over the scored groups.
 - **No total score** when evidence coverage is below 50% or overall confidence is Low. Write "Not enough basis for an overall score", and still show each group score that has enough evidence of its own.
 - **No total score** when no business registration is found or the company has stopped operating.
+- **Registration not verified:** in the JSON, `registration_found` and `operating` are required: `true`, `false`, or `null` when they could not be checked (for example the official lookup has a CAPTCHA and the user has not pasted a result). `null` is not treated as "not found"; the script adds a note, and the report says the registration was not verified and asks the user to check it.
 - A Critical risk is never used to create a total score.
 
 ## Critical risks: confirmed, suspected, historical
@@ -147,6 +148,22 @@ Every other credible Critical is **suspected**: label it "Suspected", write it a
 A Critical whose newest evidence is older than 24 months is **historical**: treat it as suspected and needing re-verification, counted by its number of independent sources like any other suspected risk. Not finding evidence of a fix does not mean the problem continues: write "remediation not verified".
 
 A **resolved** signal (as `references/red-flags.md` defines it) stays in the report with what resolved it, but no longer counts in caps, the risk level or the recommendation.
+
+## The post or offer under review
+
+A post or offer that asks the candidate to pay gets its own label. The label is about that post or offer only, and it is written apart from the company recommendation. In the JSON, add a `posting` block:
+
+| `payment` | Meaning | Result |
+|---|---|---|
+| `condition` | Paying is a condition of being hired or starting work (signal 2, as `references/red-flags.md` defines it) | The post or offer is labelled "Not recommended" |
+| `unclear` | A payment is mentioned, but it is not clear that it is required, or who receives it | No label: warn the user, quote the wording and ask them or the recruiter |
+| `not_condition` | A payment is mentioned, but the job does not depend on it | No label; not signal 2 |
+
+`issuer_verified` is `true` only when you checked that the post or offer comes from the company itself: it is on the company's own website or official page, or it is an offer, contract or email the company sent the user from its own domain. A repost on a job board, a social media group, a chat group or a recruiter's personal account is not verified.
+
+- **Issuer verified and payment a condition:** this is a company-issued document (confirmation route 3), so signal 2 is confirmed. Add it to the risks as a confirmed flag-2 risk; the company recommendation is then "Not recommended" by its own rule. The script refuses the input when that risk is missing.
+- **Issuer not verified and payment a condition:** the label applies to the post or offer only. Do not add a risk to the company assessment from this post, because anyone can post in a company's name. A flag-2 risk may come only from other evidence, and the script adds a note asking you to check that.
+- In the report, put the label for the post or offer first under Summary, on its own line, and say that it covers that post or offer only. In Warning signs, list the payment request as about this post or offer; when the issuer is not verified, mark it "issuer not verified, not counted as a company signal".
 
 ## Isolated or systemic
 
@@ -192,7 +209,7 @@ The total score is not part of any condition. Only open signals count (not resol
 
 Minor Warning signals (they do not touch the user's priorities, or they are mitigated) do not block "Go ahead", but every open Warning is still disclosed in the report, with why it was treated as minor or mitigated.
 
-The script returns the level from these rules. You may choose a more cautious level only with a stated reason; never a less cautious one.
+The script returns the level from these rules. You may choose a more cautious level only with a stated reason; never a less cautious one. The label for a post or offer under review is separate from this level (see "The post or offer under review"), and an unverified post never moves the company level.
 
 Every recommendation in the report has four parts: the reason (which condition held), the supporting evidence (source numbers), the risks (level, state and the open Warnings), the limits of the review (groups without enough data, sources not checked), and ends with "You are the one who decides."
 

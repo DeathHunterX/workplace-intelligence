@@ -217,6 +217,31 @@ class CompanyDuplicateTest(VaultTestCase):
         report = self.check([f("Notes/Second.md", "append", "company")], company_id="0000000000")
         self.assertFalse(report["all_allowed"])
 
+    def test_vault_specific_tax_code_field_is_found(self):
+        write(self.root, "30 Companies/ExTech/ExTech overview.md", "---\nmst: \"3333333333\"\ntype: company\n---\nbody")
+        missed = self.check([f("Notes/New.md", "create", "company")], company_id="3333333333")
+        self.assertEqual(missed["existing_company_notes"], [])
+        found = self.check([f("Notes/New.md", "create", "company")], company_id="3333333333", tax_code_fields=["mst"])
+        self.assertEqual(found["existing_company_notes"], ["30 Companies/ExTech/ExTech overview.md"])
+        self.assertFalse(found["all_allowed"])
+
+    def test_vault_specific_legal_name_field_is_found(self):
+        write(self.root, "Cty/Vi Du.md", "---\nten_phap_nhan: Cong ty TNHH Vi Du\n---\nbody")
+        report = self.check([f("Notes/New.md", "create", "company")], legal_name="Cong ty TNHH Vi Du",
+                            legal_name_fields=["ten_phap_nhan"])
+        self.assertEqual(report["existing_company_notes"], ["Cty/Vi Du.md"])
+
+    def test_bad_field_names_are_rejected(self):
+        for bad in ("mst", ["bad key"], [1]):
+            with self.assertRaises(check_paths.InputError):
+                self.check([f("Notes/New.md", "create", "company")], company_id="1", tax_code_fields=bad)
+
+    def test_field_lists_change_the_plan_fingerprint(self):
+        plain = self.check([f("Notes/New.md", "create", "company")], company_id="4444444444")
+        with_fields = self.check([f("Notes/New.md", "create", "company")], company_id="4444444444",
+                                 tax_code_fields=["mst"])
+        self.assertNotEqual(plain["plan_fingerprint"], with_fields["plan_fingerprint"])
+
     def test_non_company_kind_ignores_duplicates(self):
         report = self.check([f("Notes/Example jd.md", "create", "jd")], company_id="0000000000")
         self.assertTrue(report["all_allowed"])
@@ -230,6 +255,16 @@ class IncompleteScanTest(VaultTestCase):
             report = self.check([f("Notes/New Co.md", "create", "company")], company_id="2222222222")
         self.assertTrue(report["scan_problems"])
         self.assertIn("incomplete", self.entry(report)["reason"])
+
+    def test_append_after_incomplete_scan_asks_to_confirm_the_note(self):
+        write(self.root, "Work/ExTech.md", "plain note found by hand")
+        for i in range(4):
+            write(self.root, f"notes/n{i}.md", "plain")
+        with mock.patch.object(check_paths, "MAX_SCAN_FILES", 3):
+            report = self.check([f("Work/ExTech.md", "append", "company")], company_id="2222222222")
+        reason = self.entry(report)["reason"]
+        self.assertIn("this note is the note for this company", reason)
+        self.assertNotIn("before creating one", reason)
 
     def test_unreadable_note_blocks_new_company_note(self):
         path = os.path.join(self.root, "bad.md")

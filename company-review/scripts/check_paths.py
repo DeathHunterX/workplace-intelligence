@@ -39,6 +39,12 @@ Plan:
   ]
 }
 
+A vault may store the tax code or legal name under its own frontmatter keys
+(for example "mst"). List them in "tax_code_fields" and "legal_name_fields";
+"company_id" and "legal_name" are always read as well:
+
+  "tax_code_fields": ["mst"], "legal_name_fields": ["ten_phap_nhan"]
+
 Frontmatter parser limits (duplicate check): it reads only simple "key: value"
 lines inside a leading "---" block, within the first 40 lines of a note. It does
 not understand nested YAML, multi-line values or block lists ("- item" lines).
@@ -66,6 +72,7 @@ MAX_SCAN_FILES = 5000
 MAX_FRONTMATTER_LINES = 40
 WINDOWS_PATH = re.compile(r"^[A-Za-z]:|\\")
 CV_VERSION = re.compile(r"^cv-v(?P<n>\d+)\.md$")
+FIELD_NAME = re.compile(r"^[A-Za-z0-9_-]{1,40}$")
 DATED = re.compile(r"^(?P<stem>\d{4}-\d{2}-\d{2})(?:-(?P<n>\d+))?\.md$")
 
 
@@ -85,6 +92,10 @@ def load_plan(data, final):
     for key in ("company_id", "legal_name"):
         if key in data and not isinstance(data[key], str):
             raise InputError(f"{key}: expected text")
+    for key in ("tax_code_fields", "legal_name_fields"):
+        fields = data.get(key, [])
+        if not (isinstance(fields, list) and all(isinstance(f, str) and FIELD_NAME.match(f) for f in fields)):
+            raise InputError(f"{key}: expected a list of frontmatter keys (letters, digits, _ or -)")
     manual = data.get("manual_duplicate_check")
     if manual is not None:
         if not isinstance(manual, dict) or manual.get("confirmed_by_user") is not True:
@@ -189,10 +200,12 @@ def _norm(text):
     return " ".join((text or "").split()).casefold()
 
 
-def find_company_notes(root_real, company_id, legal_name):
+def find_company_notes(root_real, company_id, legal_name, id_fields=(), name_fields=()):
     """Return (matching notes, incomplete reasons). Matches use frontmatter, never file names."""
     matches, problems, scanned = [], [], 0
     wanted_id, wanted_name = (company_id or "").strip(), _norm(legal_name)
+    id_keys = ["company_id"] + [f for f in id_fields if f != "company_id"]
+    name_keys = ["legal_name"] + [f for f in name_fields if f != "legal_name"]
 
     def on_error(err):
         problems.append(f"could not read folder {err.filename}")
@@ -218,8 +231,8 @@ def find_company_notes(root_real, company_id, legal_name):
             kind_text = (meta.get("kind", "") + " " + meta.get("tags", "")).casefold()
             if any(re.search(rf"(?<![\w-]){re.escape(k)}(?![\w-])", kind_text) for k in NOT_COMPANY):
                 continue
-            same_id = wanted_id and meta.get("company_id", "").strip() == wanted_id
-            same_name = wanted_name and _norm(meta.get("legal_name")) == wanted_name
+            same_id = wanted_id and any(meta.get(k, "").strip() == wanted_id for k in id_keys)
+            same_name = wanted_name and any(_norm(meta.get(k)) == wanted_name for k in name_keys)
             if same_id or same_name:
                 matches.append(rel)
     return matches, problems
@@ -238,6 +251,9 @@ def plan_fingerprint(root_real, plan):
         "legal_name": _norm(plan.get("legal_name")),
         "files": files,
     }
+    for key in ("tax_code_fields", "legal_name_fields"):
+        if plan.get(key):
+            payload[key] = sorted(plan[key])
     text = json.dumps(payload, ensure_ascii=False, sort_keys=True)
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
@@ -317,9 +333,13 @@ def _check_entry(item, root_real, plan, notes, problems, final, seen, confirmati
             entry["reason"] = "a note for this company already exists: " + ", ".join(others) + "; update it instead"
             return entry
         if problems and confirmation is not None and not (action == "append" and write_to in notes):
-            reason = ("the duplicate scan is incomplete (" + "; ".join(problems[:3])
-                      + "); search the notes by hand and ask the user to confirm there is no note for"
-                      " this company before creating one")
+            if action == "append":
+                ask = ("search the notes by hand and ask the user to confirm that this note is the note for"
+                       " this company before appending to it")
+            else:
+                ask = ("search the notes by hand and ask the user to confirm there is no note for"
+                       " this company before creating one")
+            reason = "the duplicate scan is incomplete (" + "; ".join(problems[:3]) + "); " + ask
             if confirmation != "no confirmation":
                 reason += " (" + confirmation + ")"
             entry["reason"] = reason
@@ -335,7 +355,8 @@ def check_plan(data, final=False):
     if not os.path.isdir(root):
         raise InputError(f"root: folder not found: {plan['root']}")
     root_real = os.path.realpath(root)
-    notes, problems = find_company_notes(root_real, plan.get("company_id"), plan.get("legal_name"))
+    notes, problems = find_company_notes(root_real, plan.get("company_id"), plan.get("legal_name"),
+                                         plan.get("tax_code_fields", []), plan.get("legal_name_fields", []))
     seen = set()
     fingerprint = plan_fingerprint(root_real, plan)
     confirmation = confirmation_problem(plan.get("manual_duplicate_check"), root_real, plan, fingerprint)
