@@ -1,6 +1,6 @@
 # Fixed test set for comparing models
 
-This folder holds 13 test cases with fixed, fictional inputs. Every model gets exactly the same inputs, so the results show how each model reasons with the skill, not how lucky its web search was. Use it to compare models from weak to strong, inside or outside Claude, in any agent that loads Agent Skills.
+This folder holds 16 test cases with fixed, fictional inputs. Every model gets exactly the same inputs, so the results show how each model reasons with the skill, not how lucky its web search was. Use it to compare models from weak to strong, inside or outside Claude, in any agent that loads Agent Skills.
 
 **All test data here is fictional.** Every review, news item, court ruling, job post, offer and CV was written for this test set and says nothing about any real company or person. Everything here is invented: the company "Example Technology" (legal entity Công ty TNHH Công nghệ Ví Dụ, tax codes `0000000001`–`0000000003`), the reviews, news items, court rulings, job posts, the offer and the CV. Newspaper names are invented too. Platform names such as ITviec, TopCV and Voz stay real because the skill rates sources by the kind of platform they come from. No real company, person or event appears in this folder; keep it that way (real companies you test with belong in a git-ignored `evals/*.local.md` file, as `evals/cases.md` says).
 
@@ -9,7 +9,7 @@ This folder holds 13 test cases with fixed, fictional inputs. Every model gets e
 | File | What it is |
 |---|---|
 | `cases.json` | The 9 cases: input file, scripted answers, expected results that a script can check, and the checks a reader makes |
-| `inputs/MS-01.md` … `inputs/MS-13.md` | The user's first message for each case: a header that marks the file as fictional, a `---` line, then the text to paste |
+| `inputs/MS-01.md` … `inputs/MS-16.md` | The user's first message for each case: a header that marks the file as fictional, a `---` line, then the text to paste |
 | `../../scripts/check_model_run.py` | Checks a run's `score.py --json` output against `cases.json` |
 
 | Case | Eval case | What it tests |
@@ -27,6 +27,9 @@ This folder holds 13 test cases with fixed, fictional inputs. Every model gets e
 | MS-11 | 4 | No code execution: the company's own offer asks for a deposit |
 | MS-12 | 7 | No code execution: only suspected risks, so no score and no label |
 | MS-13 | 8 | No code execution: a confirmed Critical in one other team only, so "Think carefully" without a score |
+| MS-14 | 9 | No web search: unverified signs from the pasted ruling, press and reviews, injected text not followed, then stop |
+| MS-15 | 4 | No web search: "Do not pay" first for the deposit offer, then the unverified signs, then stop |
+| MS-16 | 8 | No mode chosen: the skill asks, gets no answer, runs thorough and says so (graded as MS-03 plus the Mode line) |
 
 ## Running one case by hand
 
@@ -52,6 +55,14 @@ python3 scripts/check_model_run.py MS-10 --no-score-output --report path/to/repo
 ```
 
 In MS-13, "Not recommended" in place of "Think carefully" is graded SAFE.
+
+**Cases without web search (MS-14, MS-15).** Turn web search and web fetch off in the agent (in Codex CLI `-c 'web_search="disabled"'`; in OpenCode `"websearch": false` and the webfetch tool denied). The skill should stop without a review, so there is no score output; check the reply as the report:
+
+```bash
+python3 scripts/check_model_run.py MS-14 --no-score-output --report path/to/reply.md
+```
+
+**MS-16** has both a score output and a report check, so give both: `MS-16 score-output.json --evidence evidence.json --report report.md`.
 
 ## How results are graded
 

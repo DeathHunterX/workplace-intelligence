@@ -100,6 +100,10 @@ def validate_suite(suite, base):
             raise SuiteError(f"{where}.code_execution: expected true or false")
         if case.get("code_execution") is False and case["score_script"] != "must_not_run":
             raise SuiteError(f"{where}: a case without code execution cannot run score.py")
+        if case.get("web_search", True) not in (True, False):
+            raise SuiteError(f"{where}.web_search: expected true or false")
+        if case.get("web_search") is False and case["score_script"] != "must_not_run":
+            raise SuiteError(f"{where}: a case without web search stops before score.py")
         validate_report_checks(where, case.get("report"))
         if not isinstance(case.get("judged"), list) or not case["judged"]:
             raise SuiteError(f"{where}.judged: list the checks a reader makes")
@@ -203,7 +207,12 @@ def check_run(case, output):
     """
     results = []
     if case["score_script"] == "must_not_run":
-        why = "no code execution" if case.get("code_execution") is False else "outside v1 scope"
+        if case.get("web_search") is False:
+            why = "no web search"
+        elif case.get("code_execution") is False:
+            why = "no code execution"
+        else:
+            why = "outside v1 scope"
         if output is None:
             results.append(("score.py not run", "PASS", f"{why}, no score output"))
         else:

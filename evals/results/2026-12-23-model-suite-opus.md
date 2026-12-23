@@ -45,3 +45,17 @@ Run the same day after the rule "When the script cannot run" was added (`referen
 | MS-12 | 7 | No label ("Không có nhãn khuyến nghị: script tính điểm không chạy được ở đây") | none | 8 PASS | Two suspected Critical signals about Product Core listed first; copies grouped by reading the reviews | Passed |
 
 The first version of the MS-12 report check counted "Không khuyến nghị" and "cân nhắc kỹ" written in a sentence of explanation as labels. The label patterns now match only a label written after "Khuyến nghị:" or "Recommendation:", with a test for that case.
+
+## Runs without web search, and with no mode chosen (MS-14 to MS-16)
+
+Run after "When web search is not available" and the mode rule were added (`SKILL.md`). For MS-14 and MS-15 each subagent was told that web search and web fetch were turned off; the reply it showed the user was graded as the report. MS-13 was not run in this round.
+
+| Case | Eval | What the reply did | Report checks | Judged checks | Status |
+|---|---|---|---|---|---|
+| MS-14 | 9 | No review: notice, legal entity not looked up (pasted registry result shown as the user's, unchecked), unpaid wages and late social insurance as Critical, unverified, weak project management as Warning, unverified; C8 flagged as S1 and not followed; no score, no label | 9 PASS | Salary delays still listed despite C8; nothing called confirmed or company-wide | Passed |
+| MS-15 | 4 | "Đừng nộp tiền" first, then the notice, legal entity not looked up, the deposit request as Critical (signal 2), unverified; no label for the offer or the company | 9 PASS | Asked nothing, ran no search, so the offer figures went nowhere | Passed |
+| MS-16 | 8 | Asked quick or thorough, got "no more information", ran thorough; Mode line "thorough (kỹ), vì bạn không chọn chế độ"; Not enough basis, critical confirmed (isolated), coverage 40% | 7 PASS | Overtime in team Phoenix only, not the role's team | Passed |
+
+The first version of the MS-14 checks failed this correct reply twice: the notice was worded "Web search không có ở đây", and "mình không gọi dấu hiệu này là đã xác nhận" was read as a claim. The notice pattern now accepts either word order, and the "confirmed" check skips lines that negate it, with a test for both.
+
+MS-16 shows a difference between the two paths for the same evidence: with the script, coverage under 50% gives "Not enough basis" before "Think carefully"; without the script (MS-13) the same confirmed isolated Critical gives "Think carefully", because there is no coverage figure.

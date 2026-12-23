@@ -138,6 +138,8 @@ Các script trong `company-review/scripts/` (chấm điểm, gom review, kiểm 
 
 Nếu không chạy được script chấm điểm, skill không đưa ra điểm nào. Dấu hiệu cảnh báo vẫn đứng đầu báo cáo, và nhãn "Không khuyến nghị" vẫn áp dụng cho Critical đã xác nhận ở toàn công ty hoặc đúng nhóm của vị trí, công ty không có đăng ký kinh doanh, và yêu cầu nộp tiền đã xác nhận. Critical đã xác nhận ở nhóm khác, hoặc chưa rõ ở nhóm nào, vẫn ra "Cân nhắc kỹ". Ngoài các trường hợp đó, báo cáo không có nhãn khuyến nghị.
 
+Không có tìm web thì skill không viết báo cáo. Trước khi dừng, skill liệt kê các dấu hiệu trong tài liệu bạn dán, ghi là chưa kiểm chứng, không điểm, không nhãn: "Đừng nộp tiền" đứng đầu khi tin tuyển dụng hoặc offer đòi nộp tiền, đoạn chèn lệnh cho AI được cảnh báo và không làm theo, và ghi rõ chưa tra được pháp nhân. Khi bạn không chọn review nhanh hay kỹ, skill chạy kỹ và nói rõ.
+
 Skill trả lời trong chat. Skill chỉ lưu file khi bạn yêu cầu và chỉ sau khi bạn duyệt đúng danh sách file đó: không bao giờ ghi đè, không xoá file và không ghi ra ngoài thư mục bạn chọn. Lưu vào thư mục hoặc vault Obsidian của bạn chạy được trong Claude Code; trong Claude.ai, skill đưa file để bạn tải về.
 
 ## Giới hạn

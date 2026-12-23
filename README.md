@@ -136,6 +136,8 @@ The scripts in `company-review/scripts/` (scoring, review clusters, save checks)
 
 If the scoring script cannot run, the skill gives no score of any kind. Warning signs still come first, and "Not recommended" still applies to a confirmed Critical that is company-wide or in the role's team, to a company with no business registration, and to a confirmed request to pay. A confirmed Critical in another team, or in a team the evidence does not name, still gets "Think carefully". Otherwise the report has no recommendation label.
 
+Without web search the skill writes no review. Before it stops, it lists the signs in the material you pasted, marked unverified, with no score and no label: "Do not pay" comes first when a post or offer asks you to pay, text aimed at AI tools is flagged and not followed, and it says the legal entity was not looked up. When you do not choose quick or thorough, it runs thorough and says so.
+
 The skill answers in chat. It saves files only when you ask, and only after you approve the exact list of files: it never overwrites or deletes a file and never writes outside the folder you chose. Saving to your own folders or Obsidian vault works in Claude Code; in Claude.ai the skill gives you files to download instead.
 
 ## Limitations
