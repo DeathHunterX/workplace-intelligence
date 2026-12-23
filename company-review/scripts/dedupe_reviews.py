@@ -2,7 +2,7 @@
 """Group near-identical reviews into clusters, so copies count once.
 
 This script only reads its input and prints a report. It never fetches,
-saves or changes anything. It points out candidates: Claude still reads the
+saves or changes anything. It points out candidates: the agent still reads the
 reviews and decides, using references/confidence-rubric.md.
 
 Usage:

@@ -6,9 +6,9 @@ Only the latest version on the `main` branch is supported.
 
 ## What counts as a security issue
 
-This project is a Claude skill (instructions and reference files), so security issues are mostly about how the skill makes Claude behave. Examples:
+This project is an Agent Skill (instructions and reference files), so security issues are mostly about how the skill makes an AI agent behave. Examples:
 
-- Instructions that could make Claude follow commands embedded in a fetched web page, review or job post (prompt injection).
+- Instructions that could make the agent follow commands embedded in a fetched web page, review or job post (prompt injection).
 - Steps that could leak the user's private data, such as their name, salary or offer terms, into search queries or third-party sites.
 - Steps that sign in, bypass CAPTCHAs, or scrape sites against their terms of use.
 - Content in the repo that exposes personal data about individuals.

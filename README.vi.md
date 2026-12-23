@@ -6,6 +6,8 @@
 
 Claude skill giúp review một công ty IT tại Việt Nam trước khi ứng tuyển, phỏng vấn hoặc nhận offer. Kết quả là một báo cáo có dẫn nguồn, nêu rõ điều gì đã kiểm chứng, điều gì chỉ là lời đồn, các dấu hiệu cảnh báo và những câu nên hỏi lại nhà tuyển dụng.
 
+Skill theo định dạng mở [Agent Skills](https://agentskills.io/specification) (`SKILL.md`), nên các AI agent khác hỗ trợ định dạng này cũng nạp được. Mục [Yêu cầu khi chạy](#yêu-cầu-khi-chạy) nói rõ những gì đã được kiểm thử.
+
 - Skill chỉ chấm điểm môi trường làm việc từ bằng chứng đã ghi lại.
 - Điểm, mức rủi ro và độ tin cậy của kết luận được tách riêng.
 - Điểm số không bao giờ che rủi ro nghiêm trọng.
@@ -84,7 +86,13 @@ Nếu chỉ cài cho một project, chép thư mục vào `.claude/skills/` tron
 
 **Claude.ai:** nén thư mục `company-review/` thành file zip rồi tải lên ở phần quản lý skill.
 
+**Codex CLI:** chép thư mục vào `~/.agents/skills/` để dùng cho mọi project, hoặc vào `.agents/skills/` trong một repository ([hướng dẫn skill của OpenAI](https://learn.chatgpt.com/docs/build-skills?surface=cli)). Các bản Codex CLI gần đây không liệt kê mô tả skill từ đầu, nên hãy gọi tên skill (`company-review`) trong yêu cầu của bạn.
+
+**Các agent khác nạp được Agent Skills** (ví dụ OpenCode hoặc goose): đặt thư mục `company-review/` ở nơi agent đó tìm skill, theo tài liệu của agent.
+
 Skill mới được kiểm thử trên Claude Code với một model, `claude-opus-5-5`, nạp skill bằng đường dẫn ([kết quả](evals/results/2026-12-22-phase5.md)). **Chưa kiểm thử:** Claude.ai, model thứ hai, và việc Claude tự kích hoạt skill.
+
+Các agent và model ngoài Claude chưa được kiểm thử. [evals/model-suite/](evals/model-suite/README.md) có bộ ca kiểm thử hư cấu cố định để so sánh các model.
 
 ## Đầu vào
 
@@ -123,6 +131,7 @@ Chưa hỗ trợ: ngành khác và công ty quốc tế tuyển remote. Với c�
 | Claude Code | Phiên làm việc có web search và web fetch |
 | Claude.ai | Bật code execution (cần cho mọi skill) và bật web search |
 | Claude API | Chưa hỗ trợ: API không có truy cập mạng nên skill không tra cứu được |
+| Agent khác nạp được Agent Skills (Codex CLI và tương tự) | Agent bật web search và web fetch, máy có cài `python3` |
 
 Các script trong `company-review/scripts/` (chấm điểm, gom review, kiểm tra trước khi lưu) cần Python 3, chỉ dùng thư viện chuẩn. Claude.ai có sẵn khi bật code execution; với Claude Code, máy cần cài `python3`.
 
@@ -134,6 +143,7 @@ Skill trả lời trong chat. Skill chỉ lưu file khi bạn yêu cầu và ch�
 - Không nêu tên nhân viên cụ thể (trừ lãnh đạo với vai trò công khai), không đoán danh tính người viết review.
 - Không tư vấn pháp lý; phần đối chiếu offer chỉ chỉ ra điều khoản nên hỏi lại.
 - Chưa kiểm thử: Claude.ai, model thứ hai và việc tự kích hoạt skill.
+- Chưa kiểm thử: các agent và model ngoài Claude.
 
 ## Cấu trúc
 

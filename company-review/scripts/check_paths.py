@@ -3,7 +3,7 @@
 
 Implements the safe writing rules in references/storage.md. Read-only: it reads
 the plan and looks at the chosen folder, prints a report and writes nothing.
-No script in this skill writes files; Claude writes them after the user
+No script in this skill writes files; the agent writes them after the user
 approves the plan. Standard library only.
 
 Usage:
@@ -131,7 +131,7 @@ def _inside(path, root):
 def check_path(raw, root_real):
     """Return (absolute path or None, reason or None) for one relative path."""
     if WINDOWS_PATH.search(raw):
-        return None, "Windows-style path; use a path relative to the chosen folder (in Claude.ai, use the export package)"
+        return None, "Windows-style path; use a path relative to the chosen folder (without local file access, use the export package)"
     if os.path.isabs(raw):
         return None, "absolute path; use a path relative to the chosen folder"
     parts = raw.split("/")

@@ -4,6 +4,8 @@
 
 A Claude skill that reviews an IT company in Vietnam before you apply, interview or accept an offer. It produces a sourced report that separates what has been verified from what is only rumour, lists warning signs, and suggests questions to ask the recruiter.
 
+The skill follows the open [Agent Skills](https://agentskills.io/specification) format (`SKILL.md`), so other AI agents that support that format can load it too. [Runtime requirements](#runtime-requirements) says what has been tested.
+
 - The skill scores the workplace from logged evidence only.
 - The score, the risk level and the confidence of the conclusion are kept separate.
 - A score never hides a serious risk.
@@ -82,7 +84,13 @@ To install for one project only, copy the folder into `.claude/skills/` inside t
 
 **Claude.ai:** zip the `company-review/` folder and upload it where you manage skills.
 
+**Codex CLI:** copy the folder into `~/.agents/skills/` for all projects, or into `.agents/skills/` inside a repository ([OpenAI's skills guide](https://learn.chatgpt.com/docs/build-skills?surface=cli)). Recent Codex CLI versions do not list skill descriptions up front, so name the skill (`company-review`) in your request.
+
+**Other agents that load Agent Skills** (for example OpenCode or goose): put the `company-review/` folder where that agent looks for skills, as its documentation says.
+
 The skill has been tested in Claude Code with one model, `claude-opus-5-5`, loading the skill by path ([results](evals/results/2026-12-22-phase5.md)). **Not tested yet:** Claude.ai, a second model, and Claude picking up the skill on its own (automatic triggering).
+
+Agents and models outside Claude have not been tested yet. [evals/model-suite/](evals/model-suite/README.md) holds a fixed set of fictional test cases for comparing models.
 
 ## Inputs
 
@@ -121,6 +129,7 @@ Not supported yet: other industries, and international companies hiring remotely
 | Claude Code | Web search and web fetch available in the session |
 | Claude.ai | Code execution turned on (needed for any skill) and web search turned on |
 | Claude API | Not supported: the API has no network access, so the skill cannot research |
+| Other agents that load Agent Skills (Codex CLI and similar) | Web search and web fetch turned on in the agent, and `python3` installed |
 
 The scripts in `company-review/scripts/` (scoring, review clusters, save checks) need Python 3, standard library only. Claude.ai's code execution provides it; in Claude Code, `python3` must be installed.
 
@@ -132,6 +141,7 @@ The skill answers in chat. It saves files only when you ask, and only after you 
 - Does not name individual employees (except leaders in their public role) and does not guess who wrote an anonymous review.
 - Not legal advice; the offer review only points out clauses worth asking about.
 - Not tested yet: Claude.ai, a second model, and automatic skill triggering.
+- Not tested yet: agents and models outside Claude.
 
 ## Structure
 
