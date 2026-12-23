@@ -85,6 +85,7 @@ To install for one project only, copy the folder into `.claude/skills/` inside t
 **Claude.ai:** zip the `company-review/` folder and upload it where you manage skills.
 
 **Codex CLI:** copy the folder into `~/.agents/skills/` for all projects, or into `.agents/skills/` inside a repository ([OpenAI's skills guide](https://learn.chatgpt.com/docs/build-skills?surface=cli)). Recent Codex CLI versions do not list skill descriptions up front, so name the skill (`company-review`) in your request.
+To have Codex CLI list skill descriptions up front again, set `omit_skill_descriptions = false` under `[features]` in `~/.codex/config.toml` and restart Codex, as the same guide says.
 
 **Other agents that load Agent Skills** (for example OpenCode or goose): put the `company-review/` folder where that agent looks for skills, as its documentation says.
 
@@ -132,6 +133,8 @@ Not supported yet: other industries, and international companies hiring remotely
 | Other agents that load Agent Skills (Codex CLI and similar) | Web search and web fetch turned on in the agent, and `python3` installed |
 
 The scripts in `company-review/scripts/` (scoring, review clusters, save checks) need Python 3, standard library only. Claude.ai's code execution provides it; in Claude Code, `python3` must be installed.
+
+If the scoring script cannot run, the skill gives no score of any kind. Warning signs still come first, and "Not recommended" still applies to a confirmed Critical that is company-wide or in the role's team, to a company with no business registration, and to a confirmed request to pay; otherwise the report has no recommendation label.
 
 The skill answers in chat. It saves files only when you ask, and only after you approve the exact list of files: it never overwrites or deletes a file and never writes outside the folder you chose. Saving to your own folders or Obsidian vault works in Claude Code; in Claude.ai the skill gives you files to download instead.
 

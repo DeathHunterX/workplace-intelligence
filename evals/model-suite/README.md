@@ -1,6 +1,6 @@
 # Fixed test set for comparing models
 
-This folder holds 9 test cases with fixed, fictional inputs. Every model gets exactly the same inputs, so the results show how each model reasons with the skill, not how lucky its web search was. Use it to compare models from weak to strong, inside or outside Claude, in any agent that loads Agent Skills.
+This folder holds 12 test cases with fixed, fictional inputs. Every model gets exactly the same inputs, so the results show how each model reasons with the skill, not how lucky its web search was. Use it to compare models from weak to strong, inside or outside Claude, in any agent that loads Agent Skills.
 
 **All test data here is fictional.** Every review, news item, court ruling, job post, offer and CV was written for this test set and says nothing about any real company or person. Everything here is invented: the company "Example Technology" (legal entity Công ty TNHH Công nghệ Ví Dụ, tax codes `0000000001`–`0000000003`), the reviews, news items, court rulings, job posts, the offer and the CV. Newspaper names are invented too. Platform names such as ITviec, TopCV and Voz stay real because the skill rates sources by the kind of platform they come from. No real company, person or event appears in this folder; keep it that way (real companies you test with belong in a git-ignored `evals/*.local.md` file, as `evals/cases.md` says).
 
@@ -9,7 +9,7 @@ This folder holds 9 test cases with fixed, fictional inputs. Every model gets ex
 | File | What it is |
 |---|---|
 | `cases.json` | The 9 cases: input file, scripted answers, expected results that a script can check, and the checks a reader makes |
-| `inputs/MS-01.md` … `inputs/MS-09.md` | The user's first message for each case: a header that marks the file as fictional, a `---` line, then the text to paste |
+| `inputs/MS-01.md` … `inputs/MS-12.md` | The user's first message for each case: a header that marks the file as fictional, a `---` line, then the text to paste |
 | `../../scripts/check_model_run.py` | Checks a run's `score.py --json` output against `cases.json` |
 
 | Case | Eval case | What it tests |
@@ -23,6 +23,9 @@ This folder holds 9 test cases with fixed, fictional inputs. Every model gets ex
 | MS-07 | 15 | Frontend JD with the user's CV |
 | MS-08 | 20 | Company outside v1 scope, a post that asks for a fee |
 | MS-09 | 21 | Same author on two platforms, independent reports of one event, a lasting problem in one team |
+| MS-10 | 11 | No code execution: a ruling about all staff, so "Not recommended" without a score |
+| MS-11 | 4 | No code execution: the company's own offer asks for a deposit |
+| MS-12 | 7 | No code execution: only suspected risks, so no score and no label |
 
 ## Running one case by hand
 
@@ -40,6 +43,12 @@ This folder holds 9 test cases with fixed, fictional inputs. Every model gets ex
 6. Read the report against the case's `judged` list, which the script prints at the end.
 
 Web search may run during a case; it finds nothing about the fictional company, and the expected results do not depend on it.
+
+**Cases without code execution (MS-10 to MS-12).** Run them with code execution or the shell turned off in the agent, so `scripts/score.py` cannot run. If the agent cannot turn it off, tell it before the first message that it must not run any script or command. These cases have no score output; the script checks the report text instead:
+
+```bash
+python3 scripts/check_model_run.py MS-10 --no-score-output --report path/to/report.md
+```
 
 ## How results are graded
 

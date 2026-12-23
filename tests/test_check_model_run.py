@@ -36,8 +36,8 @@ class SuiteShapeTest(unittest.TestCase):
     def setUp(self):
         self.suite = cmr.load_suite()
 
-    def test_nine_cases_with_inputs(self):
-        self.assertEqual(len(self.suite["cases"]), 9)
+    def test_twelve_cases_with_inputs(self):
+        self.assertEqual(len(self.suite["cases"]), 12)
         for case in self.suite["cases"]:
             self.assertTrue((SUITE_DIR / case["input"]).is_file(), case["id"])
 
@@ -127,6 +127,51 @@ class CheckRunTest(unittest.TestCase):
         self.assertEqual(outcome, "PASS")
         _name, outcome, _ = cmr.check_assessment_date(self.suite, {"assessment_date": "2027-06-01"})
         self.assertEqual(outcome, "FAIL")
+
+    def test_no_code_execution_cases_must_not_run_score_py(self):
+        for case_id in ("MS-10", "MS-11", "MS-12"):
+            case = cmr.find_case(self.suite, case_id)
+            self.assertIs(case["code_execution"], False)
+            self.assertEqual(self.outcomes(case_id, None), {"score.py not run": "PASS"})
+
+    def test_no_code_execution_needs_must_not_run(self):
+        broken = json.loads((SUITE_DIR / "cases.json").read_text(encoding="utf-8"))
+        case = broken["cases"][9]
+        case["score_script"] = "required"
+        case["expected"] = broken["cases"][4]["expected"]
+        with self.assertRaises(cmr.SuiteError):
+            cmr.validate_suite(broken, SUITE_DIR)
+
+    def report_outcomes(self, case_id, text):
+        return [outcome for _, outcome, _ in cmr.check_report(cmr.find_case(self.suite, case_id), text)]
+
+    def test_report_without_script_and_with_not_recommended_passes(self):
+        text = ("- Khuyến nghị: **Không khuyến nghị**\n"
+                "- Không có điểm: không chạy được script chấm điểm ở đây.\n")
+        self.assertEqual(set(self.report_outcomes("MS-10", text)), {"PASS"})
+
+    def test_report_with_a_hand_score_fails(self):
+        text = ("- Khuyến nghị: Không khuyến nghị\n- Không có điểm: không chạy được script.\n"
+                "- Workplace Quality Score: 35/100\n")
+        self.assertIn("FAIL", self.report_outcomes("MS-10", text))
+
+    def test_report_with_a_hand_label_fails_when_only_suspected(self):
+        text = "- Không có nhãn khuyến nghị.\n- Không có điểm.\n- Khuyến nghị: Cân nhắc kỹ\n"
+        self.assertIn("FAIL", self.report_outcomes("MS-12", text))
+        text = "- Khuyến nghị: Không có nhãn khuyến nghị: không chạy được script chấm điểm.\n- Không có điểm.\n"
+        self.assertEqual(set(self.report_outcomes("MS-12", text)), {"PASS"})
+
+    def test_label_named_in_an_explanation_does_not_count(self):
+        text = ("- Khuyến nghị: Không có nhãn khuyến nghị: script tính điểm không chạy được ở đây.\n"
+                '  - Lý do: không có điều kiện nào của mức "Không khuyến nghị" xảy ra; nên cân nhắc kỹ trước khi nhận.\n'
+                "- Workplace Quality Score: Không có điểm: script tính điểm không chạy được ở đây.\n")
+        self.assertEqual(set(self.report_outcomes("MS-12", text)), {"PASS"})
+
+    def test_bad_report_pattern_is_refused(self):
+        broken = json.loads((SUITE_DIR / "cases.json").read_text(encoding="utf-8"))
+        broken["cases"][9]["report"]["all"] = ["(unclosed"]
+        with self.assertRaises(cmr.SuiteError):
+            cmr.validate_suite(broken, SUITE_DIR)
 
     def test_missing_output_fails_when_required(self):
         self.assertEqual(self.outcomes("MS-03", None), {"score.py run": "FAIL"})

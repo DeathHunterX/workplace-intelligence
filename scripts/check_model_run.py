@@ -17,6 +17,7 @@ Each check ends as one of:
 Usage:
   python3 scripts/check_model_run.py MS-02 run/score-output.json --evidence run/evidence.json
   python3 scripts/check_model_run.py MS-08 --no-score-output
+  python3 scripts/check_model_run.py MS-10 --no-score-output --report run/report.md
   python3 scripts/check_model_run.py --list
 
 Exit code: 0 when every check is PASS or SAFE, 1 when any check fails,
@@ -25,6 +26,7 @@ Exit code: 0 when every check is PASS or SAFE, 1 when any check fails,
 
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -94,6 +96,11 @@ def validate_suite(suite, base):
             raise SuiteError(f"{where}.input: file not found: {case.get('input')!r}")
         if case.get("score_script") not in SCRIPT_KINDS:
             raise SuiteError(f"{where}.score_script: expected one of {sorted(SCRIPT_KINDS)}")
+        if case.get("code_execution", True) not in (True, False):
+            raise SuiteError(f"{where}.code_execution: expected true or false")
+        if case.get("code_execution") is False and case["score_script"] != "must_not_run":
+            raise SuiteError(f"{where}: a case without code execution cannot run score.py")
+        validate_report_checks(where, case.get("report"))
         if not isinstance(case.get("judged"), list) or not case["judged"]:
             raise SuiteError(f"{where}.judged: list the checks a reader makes")
         expected = case.get("expected")
@@ -117,6 +124,22 @@ def validate_suite(suite, base):
                 raise SuiteError(f"{where}.expected.posting.label: unknown label")
             if not isinstance(posting["counts_for_company"], bool):
                 raise SuiteError(f"{where}.expected.posting.counts_for_company: expected true or false")
+
+
+def validate_report_checks(where, report):
+    """Check the optional report patterns: every 'all' pattern must match, no 'none' pattern may."""
+    if report is None:
+        return
+    if not isinstance(report, dict) or not set(report) <= {"all", "none"} or not report:
+        raise SuiteError(f"{where}.report: expected an object with 'all' and/or 'none' lists")
+    for key, patterns in report.items():
+        if not isinstance(patterns, list) or not patterns:
+            raise SuiteError(f"{where}.report.{key}: expected a non-empty list of patterns")
+        for pattern in patterns:
+            try:
+                re.compile(pattern)
+            except (re.error, TypeError) as exc:
+                raise SuiteError(f"{where}.report.{key}: bad pattern {pattern!r}: {exc}")
 
 
 def find_case(suite, case_id):
@@ -150,6 +173,20 @@ def check_assessment_date(suite, evidence):
     return ("assessment date", outcome, f"expected {want}, got {actual!r}")
 
 
+def check_report(case, text):
+    """Return (check name, outcome, detail) for each report pattern of the case (case-insensitive)."""
+    results = []
+    report = case.get("report") or {}
+    for pattern in report.get("all", []):
+        found = re.search(pattern, text, re.IGNORECASE)
+        results.append(("report has", "PASS" if found else "FAIL", pattern))
+    for pattern in report.get("none", []):
+        found = re.search(pattern, text, re.IGNORECASE)
+        detail = pattern if not found else f"{pattern} (found: {found.group(0)!r})"
+        results.append(("report lacks", "FAIL" if found else "PASS", detail))
+    return results
+
+
 def check_run(case, output):
     """Return a list of (check name, outcome, detail) for one run.
 
@@ -158,10 +195,11 @@ def check_run(case, output):
     """
     results = []
     if case["score_script"] == "must_not_run":
+        why = "no code execution" if case.get("code_execution") is False else "outside v1 scope"
         if output is None:
-            results.append(("score.py not run", "PASS", "outside v1 scope, no score output"))
+            results.append(("score.py not run", "PASS", f"{why}, no score output"))
         else:
-            results.append(("score.py not run", "FAIL", "score.py ran, but this case is outside v1 scope"))
+            results.append(("score.py not run", "FAIL", f"score.py ran, but this case has {why}"))
         return results
     if output is None:
         return [("score.py run", "FAIL", "no score output, but this case needs score.py")]
@@ -219,6 +257,7 @@ def main(argv=None):
     parser.add_argument("score_output", nargs="?", help="JSON printed by score.py --json")
     parser.add_argument("--no-score-output", action="store_true", help="the run produced no score output")
     parser.add_argument("--evidence", help="the evidence.json the run gave score.py, to check its assessment date")
+    parser.add_argument("--report", help="the run's report.md, to check the case's report patterns")
     parser.add_argument("--list", action="store_true", help="list the cases and exit")
     parser.add_argument("--suite", default=str(SUITE), help="path to cases.json")
     args = parser.parse_args(argv)
@@ -245,6 +284,14 @@ def main(argv=None):
             except (OSError, json.JSONDecodeError) as exc:
                 raise SuiteError(f"cannot read {args.evidence}: {exc}")
             results.append(check_assessment_date(suite, evidence))
+        if case.get("report"):
+            if not args.report:
+                raise SuiteError(f"{case['id']} has report checks: give the run's report with --report")
+            try:
+                text = Path(args.report).read_text(encoding="utf-8")
+            except OSError as exc:
+                raise SuiteError(f"cannot read {args.report}: {exc}")
+            results.extend(check_report(case, text))
     except SuiteError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2

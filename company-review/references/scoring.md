@@ -13,6 +13,7 @@ Use in step 6, after evidence is logged and rated (steps 3–5). The report keep
 - Recommendation
 - Source integrity flags
 - Running the script
+- When the script cannot run
 - What goes in the report
 
 ## The three axes
@@ -227,7 +228,19 @@ Write the evidence summary as JSON (see the example at the top of `scripts/score
 python3 scripts/score.py evidence.json
 ```
 
-Add `--json` for machine-readable output. The script only reads the file and prints results; it writes nothing. Give each scored group an `evidence` summary (best tier, independent clusters, publishers, newest date) so the script can check sufficiency; groups without one are listed in a note for you to check by hand. If the script reports input errors, fix the JSON and run it again. If code execution is not available, apply the rules in this file by hand and say so in the report.
+Add `--json` for machine-readable output. The script only reads the file and prints results; it writes nothing. Give each scored group an `evidence` summary (best tier, independent clusters, publishers, newest date) so the script can check sufficiency; groups without one are listed in a note for you to check by hand. If the script reports input errors, fix the JSON and run it again.
+
+## When the script cannot run
+
+When `scripts/score.py` cannot run (no code execution, Python missing, or an error you cannot fix), give no score of any kind: no group scores, no Workplace Quality Score or range, no score cap and no Role Fit Score. Scores worked out by hand cannot be checked or repeated, so they are left out. Say so in the Summary: "No score: the scoring script could not run here."
+
+These still apply, by the rules in this file and in `references/red-flags.md`:
+
+- **Warning signs:** list every signal at the top of the report with its severity, state (confirmed, suspected, historical; verified or unverified), scope and sources, as usual.
+- **"Not recommended":** use it when one of the conditions of level 1 in the Recommendation table holds: a confirmed Critical that is systemic or in the role's team, no business registration found or the company stopped operating, or a confirmed request for candidates to pay money. Name the condition and its evidence.
+- **The post or offer under review:** a post or offer that makes paying a condition of hiring still gets "Not recommended" for that post or offer only, and an unverified issuer still keeps it out of the company assessment.
+
+Otherwise give no recommendation label. Write "No recommendation label: the scoring script could not run here", then the open warning signs and what the user should check. Never give "Go ahead", "Continue but clarify first", "Think carefully" or "Not enough basis" without the script, because each depends on scores or coverage the script computes.
 
 ## What goes in the report
 

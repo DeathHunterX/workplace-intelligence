@@ -61,5 +61,47 @@ class UnverifiedPostRuleTest(unittest.TestCase):
                       read("SKILL.md"))
 
 
+class NoScriptRuleTest(unittest.TestCase):
+    """Without scripts/score.py there is no score, but warnings and "Not recommended" still apply."""
+
+    def section(self):
+        text = read("references", "scoring.md")
+        start = text.index("## When the script cannot run")
+        return text[start:text.index("\n## ", start + 1)]
+
+    def test_skill_no_longer_scores_by_hand(self):
+        skill = read("SKILL.md")
+        self.assertNotIn("apply the rules in `references/scoring.md` by hand", skill)
+        self.assertIn("If `scripts/score.py` cannot run, give no score of any kind", skill)
+        self.assertIn('"When the script cannot run"', skill)
+        self.assertNotIn("If code execution is not available, apply the rules in this file by hand", read("references", "scoring.md"))
+
+    def test_no_score_of_any_kind(self):
+        section = self.section()
+        for item in ("no group scores", "no Workplace Quality Score", "no score cap", "no Role Fit Score"):
+            self.assertIn(item, section)
+        self.assertIn("No score: the scoring script could not run here.", section)
+
+    def test_not_recommended_still_applies(self):
+        section = self.section()
+        self.assertIn("a confirmed Critical that is systemic or in the role's team", section)
+        self.assertIn("no business registration found or the company stopped operating", section)
+        self.assertIn("a confirmed request for candidates to pay money", section)
+        self.assertIn("still gets \"Not recommended\" for that post or offer only", section)
+        self.assertIn("list every signal at the top of the report", section)
+
+    def test_other_labels_need_the_script(self):
+        section = self.section()
+        self.assertIn("No recommendation label: the scoring script could not run here", section)
+        self.assertIn('Never give "Go ahead", "Continue but clarify first", "Think carefully" or "Not enough basis" without the script', section)
+
+    def test_template_has_the_no_script_note(self):
+        template = read("assets", "report-template.md")
+        comment = template[template.index("<!-- When scripts/score.py could not run"):]
+        comment = comment[:comment.index("-->")]
+        self.assertIn("No score: the scoring script could not run here.", comment)
+        self.assertIn("No recommendation label: the scoring script could not run here", comment)
+
+
 if __name__ == "__main__":
     unittest.main()

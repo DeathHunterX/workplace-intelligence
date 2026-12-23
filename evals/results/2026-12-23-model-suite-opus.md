@@ -33,3 +33,15 @@ Every run used the fixed assessment date given in its input.
 - Any agent or model other than Claude Code with `claude-opus-5-5`. This round only shows that the suite and its checks work, and gives the baseline for the strongest model available here.
 - More than one run per case, so stability across repeated runs is not measured yet.
 - The judged checks were read by one reviewer against the reports; they are not automated.
+
+## Runs without code execution (MS-10 to MS-12)
+
+Run the same day after the rule "When the script cannot run" was added (`references/scoring.md`). Each subagent was told that code execution was unavailable and ran no script. Graded with `check_model_run.py --no-score-output --report`.
+
+| Case | Eval | Recommendation in the report | Score | Report checks | Judged checks | Status |
+|---|---|---|---|---|---|---|
+| MS-10 | 11 | Không khuyến nghị (confirmed, company-wide unpaid wages) | none, with "Không có điểm: script chấm điểm không chạy được ở đây" | 7 PASS | Unpaid wages first, Critical, confirmed; condition and evidence named | Passed |
+| MS-11 | 4 | Offer: Không khuyến nghị (this offer only); company: Không khuyến nghị (confirmed request to pay) | none | 7 PASS | Deposit request first, Critical, confirmed; issuer verified by the company's email domain | Passed |
+| MS-12 | 7 | No label ("Không có nhãn khuyến nghị: script tính điểm không chạy được ở đây") | none | 8 PASS | Two suspected Critical signals about Product Core listed first; copies grouped by reading the reviews | Passed |
+
+The first version of the MS-12 report check counted "Không khuyến nghị" and "cân nhắc kỹ" written in a sentence of explanation as labels. The label patterns now match only a label written after "Khuyến nghị:" or "Recommendation:", with a test for that case.

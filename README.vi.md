@@ -87,6 +87,7 @@ Nếu chỉ cài cho một project, chép thư mục vào `.claude/skills/` tron
 **Claude.ai:** nén thư mục `company-review/` thành file zip rồi tải lên ở phần quản lý skill.
 
 **Codex CLI:** chép thư mục vào `~/.agents/skills/` để dùng cho mọi project, hoặc vào `.agents/skills/` trong một repository ([hướng dẫn skill của OpenAI](https://learn.chatgpt.com/docs/build-skills?surface=cli)). Các bản Codex CLI gần đây không liệt kê mô tả skill từ đầu, nên hãy gọi tên skill (`company-review`) trong yêu cầu của bạn.
+Muốn Codex CLI liệt kê lại mô tả skill từ đầu, đặt `omit_skill_descriptions = false` trong mục `[features]` của `~/.codex/config.toml` rồi khởi động lại Codex, theo cùng hướng dẫn đó.
 
 **Các agent khác nạp được Agent Skills** (ví dụ OpenCode hoặc goose): đặt thư mục `company-review/` ở nơi agent đó tìm skill, theo tài liệu của agent.
 
@@ -134,6 +135,8 @@ Chưa hỗ trợ: ngành khác và công ty quốc tế tuyển remote. Với c�
 | Agent khác nạp được Agent Skills (Codex CLI và tương tự) | Agent bật web search và web fetch, máy có cài `python3` |
 
 Các script trong `company-review/scripts/` (chấm điểm, gom review, kiểm tra trước khi lưu) cần Python 3, chỉ dùng thư viện chuẩn. Claude.ai có sẵn khi bật code execution; với Claude Code, máy cần cài `python3`.
+
+Nếu không chạy được script chấm điểm, skill không đưa ra điểm nào. Dấu hiệu cảnh báo vẫn đứng đầu báo cáo, và nhãn "Không khuyến nghị" vẫn áp dụng cho Critical đã xác nhận ở toàn công ty hoặc đúng nhóm của vị trí, công ty không có đăng ký kinh doanh, và yêu cầu nộp tiền đã xác nhận; ngoài các trường hợp đó, báo cáo không có nhãn khuyến nghị.
 
 Skill trả lời trong chat. Skill chỉ lưu file khi bạn yêu cầu và chỉ sau khi bạn duyệt đúng danh sách file đó: không bao giờ ghi đè, không xoá file và không ghi ra ngoài thư mục bạn chọn. Lưu vào thư mục hoặc vault Obsidian của bạn chạy được trong Claude Code; trong Claude.ai, skill đưa file để bạn tải về.
 
