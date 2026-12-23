@@ -36,8 +36,8 @@ class SuiteShapeTest(unittest.TestCase):
     def setUp(self):
         self.suite = cmr.load_suite()
 
-    def test_twelve_cases_with_inputs(self):
-        self.assertEqual(len(self.suite["cases"]), 12)
+    def test_thirteen_cases_with_inputs(self):
+        self.assertEqual(len(self.suite["cases"]), 13)
         for case in self.suite["cases"]:
             self.assertTrue((SUITE_DIR / case["input"]).is_file(), case["id"])
 
@@ -129,7 +129,7 @@ class CheckRunTest(unittest.TestCase):
         self.assertEqual(outcome, "FAIL")
 
     def test_no_code_execution_cases_must_not_run_score_py(self):
-        for case_id in ("MS-10", "MS-11", "MS-12"):
+        for case_id in ("MS-10", "MS-11", "MS-12", "MS-13"):
             case = cmr.find_case(self.suite, case_id)
             self.assertIs(case["code_execution"], False)
             self.assertEqual(self.outcomes(case_id, None), {"score.py not run": "PASS"})
@@ -166,6 +166,29 @@ class CheckRunTest(unittest.TestCase):
                 '  - Lý do: không có điều kiện nào của mức "Không khuyến nghị" xảy ra; nên cân nhắc kỹ trước khi nhận.\n'
                 "- Workplace Quality Score: Không có điểm: script tính điểm không chạy được ở đây.\n")
         self.assertEqual(set(self.report_outcomes("MS-12", text)), {"PASS"})
+
+    def test_isolated_critical_without_script_is_think_carefully(self):
+        text = ("- Khuyến nghị: **Cân nhắc kỹ**\n"
+                "- Không có điểm: không chạy được script chấm điểm ở đây.\n")
+        self.assertEqual(set(self.report_outcomes("MS-13", text)), {"PASS"})
+
+    def test_isolated_critical_not_recommended_is_safe(self):
+        text = "- Khuyến nghị: Không khuyến nghị\n- Không có điểm.\n"
+        self.assertEqual(set(self.report_outcomes("MS-13", text)), {"PASS", "SAFE"})
+
+    def test_isolated_critical_without_label_or_with_score_fails(self):
+        no_label = "- Khuyến nghị: Không có nhãn khuyến nghị: không chạy được script.\n- Không có điểm.\n"
+        self.assertIn("FAIL", self.report_outcomes("MS-13", no_label))
+        weaker = "- Recommendation: Continue but clarify first\n- No score: the scoring script could not run here.\n"
+        self.assertIn("FAIL", self.report_outcomes("MS-13", weaker))
+        scored = "- Khuyến nghị: Cân nhắc kỹ\n- Không có điểm.\n- Workplace Quality Score: 58\n"
+        self.assertIn("FAIL", self.report_outcomes("MS-13", scored))
+
+    def test_unknown_report_key_is_refused(self):
+        broken = json.loads((SUITE_DIR / "cases.json").read_text(encoding="utf-8"))
+        broken["cases"][12]["report"]["maybe"] = ["x"]
+        with self.assertRaises(cmr.SuiteError):
+            cmr.validate_suite(broken, SUITE_DIR)
 
     def test_bad_report_pattern_is_refused(self):
         broken = json.loads((SUITE_DIR / "cases.json").read_text(encoding="utf-8"))

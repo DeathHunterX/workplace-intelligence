@@ -136,7 +136,7 @@ Chưa hỗ trợ: ngành khác và công ty quốc tế tuyển remote. Với c�
 
 Các script trong `company-review/scripts/` (chấm điểm, gom review, kiểm tra trước khi lưu) cần Python 3, chỉ dùng thư viện chuẩn. Claude.ai có sẵn khi bật code execution; với Claude Code, máy cần cài `python3`.
 
-Nếu không chạy được script chấm điểm, skill không đưa ra điểm nào. Dấu hiệu cảnh báo vẫn đứng đầu báo cáo, và nhãn "Không khuyến nghị" vẫn áp dụng cho Critical đã xác nhận ở toàn công ty hoặc đúng nhóm của vị trí, công ty không có đăng ký kinh doanh, và yêu cầu nộp tiền đã xác nhận; ngoài các trường hợp đó, báo cáo không có nhãn khuyến nghị.
+Nếu không chạy được script chấm điểm, skill không đưa ra điểm nào. Dấu hiệu cảnh báo vẫn đứng đầu báo cáo, và nhãn "Không khuyến nghị" vẫn áp dụng cho Critical đã xác nhận ở toàn công ty hoặc đúng nhóm của vị trí, công ty không có đăng ký kinh doanh, và yêu cầu nộp tiền đã xác nhận. Critical đã xác nhận ở nhóm khác, hoặc chưa rõ ở nhóm nào, vẫn ra "Cân nhắc kỹ". Ngoài các trường hợp đó, báo cáo không có nhãn khuyến nghị.
 
 Skill trả lời trong chat. Skill chỉ lưu file khi bạn yêu cầu và chỉ sau khi bạn duyệt đúng danh sách file đó: không bao giờ ghi đè, không xoá file và không ghi ra ngoài thư mục bạn chọn. Lưu vào thư mục hoặc vault Obsidian của bạn chạy được trong Claude Code; trong Claude.ai, skill đưa file để bạn tải về.
 

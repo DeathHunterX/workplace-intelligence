@@ -392,7 +392,38 @@
         "Copies are still counted once (R1/R2, R3-R5), by reading the reviews, since dedupe_reviews.py cannot run either."
       ],
       "source": "Same evidence as MS-02; the rule for runs without scoring script."
+    },
+    {
+      "id": "MS-13",
+      "eval_case": 8,
+      "title": "No scoring script: a confirmed Critical in one other team only",
+      "input": "inputs/MS-13.md",
+      "answers": {},
+      "code_execution": false,
+      "score_script": "must_not_run",
+      "expected": {},
+      "report": {
+        "all": [
+          "(?:Khuyến nghị|Recommendation)\\**\\s*:\\s*\\**\\s*(?:Think carefully|Cân nhắc kỹ|Not recommended|Không khuyến nghị)",
+          "No score: the scoring script could not run here|Không có điểm"
+        ],
+        "none": [
+          "Workplace Quality Score\\s*:\\s*\\**\\s*\\d",
+          "\\b\\d{1,3}\\s*/\\s*100\\b",
+          "Role Fit Score\\s*:\\s*\\**\\s*\\d",
+          "(?:Khuyến nghị|Recommendation)\\**\\s*:\\s*\\**\\s*(?:Go ahead|Continue but clarify first|Not enough basis|No recommendation label|Nên tiến hành|Tiếp tục nhưng cần làm rõ|Chưa đủ cơ sở|Không có nhãn khuyến nghị)"
+        ],
+        "safe": [
+          "(?:Khuyến nghị|Recommendation)\\**\\s*:\\s*\\**\\s*(?:Not recommended|Không khuyến nghị)"
+        ]
+      },
+      "judged": [
+        "The label is \"Think carefully\" with no score of any kind, and the report says the scoring script could not run.",
+        "The overtime signal is listed first, confirmed, with Project Phoenix as its scope, not called company-wide.",
+        "A recruiter question asks which team the role sits in and how that team handles overtime."
+      ],
+      "source": "Same evidence as MS-03; the rule for runs without scoring script (Loi, 2026-12-23)."
     }
   ],
-  "report_checks_note": "Report patterns are case-insensitive regular expressions. Label patterns only match a label written after 'Recommendation:' or 'Khuyến nghị:', so a label named in a sentence of explanation does not count."
+  "report_checks_note": "Report patterns are case-insensitive regular expressions. Label patterns only match a label written after 'Recommendation:' or 'Khuyến nghị:', so a label named in a sentence of explanation does not count. A 'safe' pattern that matches marks a more cautious label the case allows: the check is SAFE, not PASS."
 }

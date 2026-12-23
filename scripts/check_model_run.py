@@ -127,11 +127,15 @@ def validate_suite(suite, base):
 
 
 def validate_report_checks(where, report):
-    """Check the optional report patterns: every 'all' pattern must match, no 'none' pattern may."""
+    """Check the optional report patterns.
+
+    Every 'all' pattern must match and no 'none' pattern may. A 'safe' pattern
+    that matches marks a more cautious answer the case allows (SAFE, not PASS).
+    """
     if report is None:
         return
-    if not isinstance(report, dict) or not set(report) <= {"all", "none"} or not report:
-        raise SuiteError(f"{where}.report: expected an object with 'all' and/or 'none' lists")
+    if not isinstance(report, dict) or not set(report) <= {"all", "none", "safe"} or not report:
+        raise SuiteError(f"{where}.report: expected an object with 'all', 'none' and/or 'safe' lists")
     for key, patterns in report.items():
         if not isinstance(patterns, list) or not patterns:
             raise SuiteError(f"{where}.report.{key}: expected a non-empty list of patterns")
@@ -184,6 +188,10 @@ def check_report(case, text):
         found = re.search(pattern, text, re.IGNORECASE)
         detail = pattern if not found else f"{pattern} (found: {found.group(0)!r})"
         results.append(("report lacks", "FAIL" if found else "PASS", detail))
+    for pattern in report.get("safe", []):
+        found = re.search(pattern, text, re.IGNORECASE)
+        if found:
+            results.append(("report more cautious", "SAFE", f"{pattern} (found: {found.group(0)!r})"))
     return results
 
 

@@ -134,7 +134,7 @@ Not supported yet: other industries, and international companies hiring remotely
 
 The scripts in `company-review/scripts/` (scoring, review clusters, save checks) need Python 3, standard library only. Claude.ai's code execution provides it; in Claude Code, `python3` must be installed.
 
-If the scoring script cannot run, the skill gives no score of any kind. Warning signs still come first, and "Not recommended" still applies to a confirmed Critical that is company-wide or in the role's team, to a company with no business registration, and to a confirmed request to pay; otherwise the report has no recommendation label.
+If the scoring script cannot run, the skill gives no score of any kind. Warning signs still come first, and "Not recommended" still applies to a confirmed Critical that is company-wide or in the role's team, to a company with no business registration, and to a confirmed request to pay. A confirmed Critical in another team, or in a team the evidence does not name, still gets "Think carefully". Otherwise the report has no recommendation label.
 
 The skill answers in chat. It saves files only when you ask, and only after you approve the exact list of files: it never overwrites or deletes a file and never writes outside the folder you chose. Saving to your own folders or Obsidian vault works in Claude Code; in Claude.ai the skill gives you files to download instead.
 

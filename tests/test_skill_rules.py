@@ -5,6 +5,7 @@ Outside v1 scope the skill runs no script, so these rules can only be checked in
 """
 
 import os
+import pathlib
 import re
 import unittest
 
@@ -93,7 +94,26 @@ class NoScriptRuleTest(unittest.TestCase):
     def test_other_labels_need_the_script(self):
         section = self.section()
         self.assertIn("No recommendation label: the scoring script could not run here", section)
-        self.assertIn('Never give "Go ahead", "Continue but clarify first", "Think carefully" or "Not enough basis" without the script', section)
+        self.assertIn('Never give "Go ahead", "Continue but clarify first" or "Not enough basis" without the script', section)
+        self.assertIn('never give "Think carefully" for any other reason', section)
+
+    def test_isolated_confirmed_critical_keeps_think_carefully(self):
+        section = self.section()
+        self.assertIn('**"Think carefully":**', section)
+        self.assertIn("a confirmed Critical isolated in another team or in a team the evidence does not name", section)
+        self.assertIn("`same_team_as_role` false or null", section)
+        self.assertIn("when no condition for \"Not recommended\" holds", section)
+        self.assertIn('"Think carefully" for a confirmed Critical isolated in another or unknown team', read("SKILL.md"))
+        template = read("assets", "report-template.md")
+        comment = template[template.index("<!-- When scripts/score.py could not run"):]
+        self.assertIn('Use "Think carefully" only for a confirmed Critical isolated in another or unknown team', comment[:comment.index("-->")])
+
+    def test_readmes_describe_think_carefully_without_script(self):
+        root = pathlib.Path(__file__).resolve().parents[1]
+        self.assertIn('A confirmed Critical in another team, or in a team the evidence does not name, still gets "Think carefully".',
+                      (root / "README.md").read_text(encoding="utf-8"))
+        self.assertIn('Critical đã xác nhận ở nhóm khác, hoặc chưa rõ ở nhóm nào, vẫn ra "Cân nhắc kỹ".',
+                      (root / "README.vi.md").read_text(encoding="utf-8"))
 
     def test_template_has_the_no_script_note(self):
         template = read("assets", "report-template.md")
