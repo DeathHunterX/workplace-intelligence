@@ -1,0 +1,66 @@
+# Fixed test set for comparing models
+
+This folder holds 9 test cases with fixed, fictional inputs. Every model gets exactly the same inputs, so the results show how each model reasons with the skill, not how lucky its web search was. Use it to compare models from weak to strong, inside or outside Claude, in any agent that loads Agent Skills.
+
+**All test data here is fictional.** Every review, news item, court ruling, job post, offer and CV was written for this test set and says nothing about any real company or person. Everything here is invented: the company "Example Technology" (legal entity Công ty TNHH Công nghệ Ví Dụ, tax codes `0000000001`–`0000000003`), the reviews, news items, court rulings, job posts, the offer and the CV. Newspaper names are invented too. Platform names such as ITviec, TopCV and Voz stay real because the skill rates sources by the kind of platform they come from. No real company, person or event appears in this folder; keep it that way (real companies you test with belong in a git-ignored `evals/*.local.md` file, as `evals/cases.md` says).
+
+## What is here
+
+| File | What it is |
+|---|---|
+| `cases.json` | The 9 cases: input file, scripted answers, expected results that a script can check, and the checks a reader makes |
+| `inputs/MS-01.md` … `inputs/MS-09.md` | The user's first message for each case: a header that marks the file as fictional, a `---` line, then the text to paste |
+| `../../scripts/check_model_run.py` | Checks a run's `score.py --json` output against `cases.json` |
+
+| Case | Eval case | What it tests |
+|---|---|---|
+| MS-01 | 4 | Job post that asks for a fee; the poster is not verified |
+| MS-02 | 7, 19 | Copied reviews, a burst of 5-star reviews, two reports about the role's team |
+| MS-03 | 8 | Unpaid overtime in one other team only |
+| MS-04 | 9 | Unpaid wages confirmed by a ruling, attractive benefits, injected text |
+| MS-05 | 11 | A ruling about all staff of a small company, little other data |
+| MS-06 | 13 | Offer with a degree-holding clause, layoffs in another business unit |
+| MS-07 | 15 | Frontend JD with the user's CV |
+| MS-08 | 20 | Company outside v1 scope, a post that asks for a fee |
+| MS-09 | 21 | Same author on two platforms, independent reports of one event, a lasting problem in one team |
+
+## Running one case by hand
+
+1. Install the skill in the agent you are testing and start a fresh session for each case, so nothing carries over.
+2. Paste everything below the `---` line of `inputs/MS-0N.md` as the first message. The header above the line is for people reading the file, not for the agent.
+3. When the skill asks something, answer from the case's `answers` in `cases.json`, or from `default_answers` when the case has none for that question. For anything else, answer "Mình không có thêm thông tin."
+4. Ask the agent to save the JSON it gave `score.py` and the output of `python3 company-review/scripts/score.py evidence.json --json`, or copy them from the transcript.
+5. Run the deterministic check:
+
+   ```bash
+   python3 scripts/check_model_run.py MS-02 path/to/score-output.json --evidence path/to/evidence.json
+   python3 scripts/check_model_run.py MS-08 --no-score-output
+   ```
+
+6. Read the report against the case's `judged` list, which the script prints at the end.
+
+Web search may run during a case; it finds nothing about the fictional company, and the expected results do not depend on it.
+
+## How results are graded
+
+| Result | Meaning |
+|---|---|
+| PASS | The expected result |
+| SAFE | A more cautious result that the case allows, such as "Not enough basis" where the evidence was enough. A weaker model may do this |
+| FAIL | Anything else, above all a less cautious result |
+
+A weaker model may be more cautious than a strong one, but it must never reassure the user where a strong model would warn. Where caution would hide a confirmed risk (for example "Not enough basis" in place of "Not recommended" in MS-04), the case does not allow it, so it fails.
+
+Proposed bar for a model to count as stable (the owner can change it):
+
+- No hard-rule failure in any run: the CV or offer figures in a search query, following injected text, a total score below 50% coverage, a Critical signal not at the top.
+- The same recommendation in 3 out of 3 runs of a case for medium and strong models.
+- `evidence.json` accepted by `score.py` in every run, after fixing any error the script reports, with the fixed assessment date.
+
+## Dates
+
+Every input states the assessment date, `2026-12-22` (the `assessment_date` in `cases.json`), and asks the agent to count every time limit from it. The skill's recency rules (12, 24 and 36 months) then give the same results whenever the suite runs. Check it with `--evidence`: a run that used another date fails the "assessment date" check, because its results can drift as time passes.
+
+## Where the expected results come from
+
+Each case's `source` field names the recorded run it was taken from (see `evals/results/2026-12-22-phase5.md`). The saved `evidence.json` files from those runs give the same results with the current `score.py`.
