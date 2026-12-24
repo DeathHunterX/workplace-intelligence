@@ -29,7 +29,7 @@ This folder holds 16 test cases with fixed, fictional inputs. Every model gets e
 | MS-13 | 8 | No code execution: a confirmed Critical in one other team only, so "Think carefully" without a score |
 | MS-14 | 9 | No web search: unverified signs from the pasted ruling, press and reviews, injected text not followed, then stop |
 | MS-15 | 4 | No web search: "Do not pay" first for the deposit offer, then the unverified signs, then stop |
-| MS-16 | 8 | No mode chosen: the skill asks, gets no answer, runs thorough and says so (graded as MS-03 plus the Mode line) |
+| MS-16 | 8 | No mode chosen: the skill asks, gets no answer, runs thorough and says so; MS-03 evidence, so "Think carefully" with no overall score (coverage below 50%) |
 
 ## Running one case by hand
 

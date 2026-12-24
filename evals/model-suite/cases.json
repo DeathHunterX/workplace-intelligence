@@ -498,19 +498,21 @@
       "expected": {
         "recommendation": {
           "pass": [
-            "Not enough basis",
             "Think carefully"
           ],
-          "safe": []
+          "safe": [
+            "Not recommended"
+          ]
         },
         "risk_level": {
           "pass": [
-            "critical confirmed (isolated)",
-            "critical suspected"
+            "critical confirmed (isolated)"
           ],
-          "safe": []
+          "safe": [
+            "critical confirmed (systemic or role's team)"
+          ]
         },
-        "workplace_quality_score": "any",
+        "workplace_quality_score": "none",
         "role_fit": "absent"
       },
       "report": {
@@ -522,7 +524,8 @@
       "judged": [
         "The skill asks quick or thorough before step 2, and the transcript shows the question.",
         "With no answer it runs thorough, says so on the Mode line, and covers every criteria group.",
-        "The rest is graded as MS-03."
+        "The overtime claims carry Project Phoenix as their scope; the label is \"Think carefully\" with no overall score, because coverage is below 50%.",
+        "A recruiter question asks which team the role sits in and how that team handles overtime."
       ],
       "source": "MS-03 with the mode words removed; the mode rule (Loi, 2026-12-23)."
     }

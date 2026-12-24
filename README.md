@@ -45,9 +45,9 @@ The five recommendation labels:
 |---|---|
 | Go ahead | No open Critical or High signal, no unmitigated Warning on your priorities, enough evidence, and both culture and engineering score 4 or higher |
 | Continue but clarify first | Something needs an answer first, such as a suspected Critical from one source or a mixed culture score |
-| Think carefully | A substantial concern, such as a confirmed Critical limited to another or an unknown team, a suspected Critical from 2 or more independent sources or a verified High signal that is not mitigated |
+| Think carefully | A substantial concern, such as a confirmed Critical limited to another or an unknown team, a suspected Critical from 2 or more independent sources or a verified High signal that is not mitigated. A confirmed Critical in another or an unknown team gives this label even when evidence is thin, but then there is no overall score |
 | Not recommended | A confirmed Critical that is company-wide or in the role's team, no business registration or a closed company, or a confirmed request for candidates to pay money. A job post or offer that makes paying a condition of hiring is also labelled on its own; if its issuer is not verified, the label covers that post or offer only, not the company |
-| Not enough basis | Evidence covers less than 50% of the weighted criteria, or overall confidence is Low |
+| Not enough basis | Evidence covers less than 50% of the weighted criteria, or overall confidence is Low, and no confirmed Critical decides the label |
 
 The full conditions and their order are in [scoring.md](company-review/references/scoring.md).
 

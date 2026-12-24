@@ -143,6 +143,39 @@ class CriticalRulesTest(unittest.TestCase):
         self.assertEqual(result["cap_applied"], 60)
         self.assertEqual(result["group_scores"]["5"], [4.0, 4.0])
 
+    def thin_evidence(self, **changes):
+        data = case(**changes)
+        for key in ("2", "3", "6", "7"):
+            data["groups"][key] = {"confidence": "Low"}
+        return data
+
+    def test_isolated_confirmed_critical_beats_low_coverage(self):
+        result = score.evaluate(self.thin_evidence(risks=[risk(5, scope="isolated", same_team=False)]))
+        self.assertLess(result["evidence_coverage"], 50)
+        self.assertEqual(result["recommendation"], "Think carefully")
+        self.assertIsNone(result["workplace_quality_score"])
+        self.assertIsNone(result["cap_applied"])
+        self.assertTrue(any("no overall score" in r for r in result["recommendation_reasons"]))
+
+    def test_isolated_confirmed_critical_in_unknown_team_beats_low_confidence(self):
+        data = case(risks=[risk(5, scope="isolated", same_team=None)], role_team_known=False)
+        data["groups"]["5"] = {"confidence": "Low"}
+        result = score.evaluate(data)
+        self.assertEqual(result["overall_confidence"], "Low")
+        self.assertEqual(result["recommendation"], "Think carefully")
+        self.assertIsNone(result["workplace_quality_score"])
+
+    def test_suspected_critical_with_thin_evidence_keeps_not_enough_basis(self):
+        for sources in (1, 2):
+            data = self.thin_evidence(risks=[risk(5, status="suspected", scope="isolated", same_team=False, sources=sources)])
+            result = score.evaluate(data)
+            self.assertEqual(result["recommendation"], "Not enough basis", sources)
+
+    def test_direct_critical_still_beats_isolated_one(self):
+        risks = [risk(5, scope="isolated", same_team=False), risk(3, scope="systemic")]
+        result = score.evaluate(self.thin_evidence(risks=risks))
+        self.assertEqual(result["recommendation"], "Not recommended")
+
     def test_isolated_problem_in_the_role_team(self):
         result = score.evaluate(case(risks=[risk(5, scope="isolated", same_team=True)]))
         self.assertEqual(result["recommendation"], "Not recommended")

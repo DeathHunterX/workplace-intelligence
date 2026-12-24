@@ -58,4 +58,10 @@ Run after "When web search is not available" and the mode rule were added (`SKIL
 
 The first version of the MS-14 checks failed this correct reply twice: the notice was worded "Web search không có ở đây", and "mình không gọi dấu hiệu này là đã xác nhận" was read as a claim. The notice pattern now accepts either word order, and the "confirmed" check skips lines that negate it, with a test for both.
 
-MS-16 shows a difference between the two paths for the same evidence: with the script, coverage under 50% gives "Not enough basis" before "Think carefully"; without the script (MS-13) the same confirmed isolated Critical gives "Think carefully", because there is no coverage figure.
+MS-16 showed a difference between the two paths for the same evidence: with the script, coverage under 50% gave "Not enough basis" before "Think carefully"; without the script (MS-13) the same confirmed isolated Critical gave "Think carefully", because there is no coverage figure.
+
+## Change on 2026-12-24: a confirmed Critical in another or unknown team decides the level
+
+The owner moved that condition ahead of "Not enough basis" in `score.py` and `references/scoring.md`: it gives "Think carefully" whatever the coverage and confidence, and the total score is still left out below 50% coverage or with Low confidence. A suspected Critical keeps the old order. MS-16 now expects "Think carefully" with no overall score, and "Not enough basis" fails there.
+
+The new `score.py` was run on the evidence files saved from the earlier Opus runs, without a new model run: MS-16 and MS-03 now give "Think carefully" (critical confirmed (isolated), no overall score), and MS-16 passes every check with that output. MS-01, MS-02 and MS-04 to MS-09 give the same level as before. The saved MS-16 score output from 2026-12-23 ("Not enough basis") now fails its recommendation check, as it should.

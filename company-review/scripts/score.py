@@ -745,14 +745,23 @@ def evaluate(data):
             reasons.append(f"Confirmed Critical {r['id']} (signal {r['flag']}) is {where}.")
         for r in confirmed_pay_to_get_job:
             reasons.append(f"Confirmed request for candidates to pay money ({r['id']}).")
-    elif coverage < COVERAGE_MIN_FOR_TOTAL or confidence == "Low":
-        level = "Not enough basis"
-        reasons.append(f"Evidence coverage {coverage}% and overall confidence {confidence}.")
-    elif (confirmed_isolated or suspected_multi or high_blocking or len(priority_warnings) >= 2
-          or any(v is not None and v[1] <= 2 for v in core.values())):
+    elif confirmed_isolated:
+        # A confirmed Critical in another or unknown team gives "Think carefully"
+        # whatever the coverage and confidence; the total score still follows them.
         level = "Think carefully"
         for r in confirmed_isolated:
             reasons.append(f"Confirmed Critical {r['id']} is isolated in another or unknown team.")
+        if coverage < COVERAGE_MIN_FOR_TOTAL or confidence == "Low":
+            reasons.append(
+                f"Evidence coverage {coverage}% and overall confidence {confidence}: no overall score, "
+                "but the confirmed Critical decides the level."
+            )
+    elif coverage < COVERAGE_MIN_FOR_TOTAL or confidence == "Low":
+        level = "Not enough basis"
+        reasons.append(f"Evidence coverage {coverage}% and overall confidence {confidence}.")
+    elif (suspected_multi or high_blocking or len(priority_warnings) >= 2
+          or any(v is not None and v[1] <= 2 for v in core.values())):
+        level = "Think carefully"
         for r in suspected_multi:
             reasons.append(f"{_label(r)} {r['id']} from {r['independent_sources']} independent sources.")
         for r in high_blocking:

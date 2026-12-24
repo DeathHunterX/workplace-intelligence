@@ -47,9 +47,9 @@ Năm nhãn khuyến nghị (skill dịch nhãn theo ngôn ngữ của báo cáo)
 |---|---|
 | Nên tiến hành (Go ahead) | Không còn tín hiệu Critical hay High, không có Warning chưa được giảm nhẹ chạm tới ưu tiên của bạn, đủ bằng chứng, và cả văn hóa lẫn kỹ thuật đều đạt từ 4 điểm |
 | Tiếp tục nhưng cần làm rõ trước (Continue but clarify first) | Còn điểm cần được trả lời, ví dụ một Critical còn nghi vấn từ một nguồn hoặc điểm văn hóa lẫn lộn |
-| Cân nhắc kỹ (Think carefully) | Có mối lo đáng kể, ví dụ một Critical đã xác nhận nhưng chỉ ở team khác hoặc chưa rõ team, một Critical còn nghi vấn từ 2 nguồn độc lập trở lên hoặc một tín hiệu High đã kiểm chứng mà chưa được giảm nhẹ |
+| Cân nhắc kỹ (Think carefully) | Có mối lo đáng kể, ví dụ một Critical đã xác nhận nhưng chỉ ở team khác hoặc chưa rõ team, một Critical còn nghi vấn từ 2 nguồn độc lập trở lên hoặc một tín hiệu High đã kiểm chứng mà chưa được giảm nhẹ. Critical đã xác nhận ở team khác hoặc chưa rõ team luôn ra nhãn này, kể cả khi bằng chứng còn mỏng, nhưng khi đó không có tổng điểm |
 | Không khuyến nghị (Not recommended) | Critical đã xác nhận ở phạm vi toàn công ty hoặc đúng nhóm của vị trí, không tìm thấy đăng ký kinh doanh hoặc công ty đã ngừng hoạt động, hoặc đã xác nhận việc yêu cầu ứng viên nộp tiền. Bài tuyển dụng hoặc offer bắt nộp tiền mới được nhận việc còn bị gắn nhãn riêng; nếu chưa xác minh được người đăng, nhãn chỉ áp dụng cho bài hoặc offer đó, không áp dụng cho công ty |
-| Chưa đủ cơ sở (Not enough basis) | Bằng chứng phủ dưới 50% tiêu chí (tính theo trọng số), hoặc độ tin cậy chung là Thấp |
+| Chưa đủ cơ sở (Not enough basis) | Bằng chứng phủ dưới 50% tiêu chí (tính theo trọng số), hoặc độ tin cậy chung là Thấp, và không có Critical đã xác nhận nào quyết định nhãn |
 
 Điều kiện đầy đủ và thứ tự xét nằm trong [scoring.md](company-review/references/scoring.md).
 

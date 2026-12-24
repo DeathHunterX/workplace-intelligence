@@ -123,6 +123,28 @@ class NoScriptRuleTest(unittest.TestCase):
         self.assertIn("No recommendation label: the scoring script could not run here", comment)
 
 
+class RecommendationOrderTest(unittest.TestCase):
+    """A confirmed Critical in another or unknown team is checked before "Not enough basis"."""
+
+    def test_table_puts_isolated_confirmed_critical_second(self):
+        text = read("references", "scoring.md")
+        isolated = text.index("| 2 | Think carefully | A confirmed Critical isolated in another or unknown team.")
+        thin = text.index("| 3 | Not enough basis |")
+        others = text.index("| 4 | Think carefully | At least one of: a suspected Critical from 2 or more independent sources;")
+        self.assertLess(isolated, thin)
+        self.assertLess(thin, others)
+        self.assertIn("This holds whatever the evidence coverage and overall confidence", text)
+        self.assertIn('the total score is still left out when coverage is below 50% or confidence is Low', text)
+
+    def test_skill_and_readmes_state_the_order(self):
+        self.assertIn('gives "Think carefully" whatever the coverage and confidence; a suspected Critical keeps the usual order', read("SKILL.md"))
+        root = pathlib.Path(__file__).resolve().parents[1]
+        self.assertIn("gives this label even when evidence is thin, but then there is no overall score",
+                      (root / "README.md").read_text(encoding="utf-8"))
+        self.assertIn("luôn ra nhãn này, kể cả khi bằng chứng còn mỏng, nhưng khi đó không có tổng điểm",
+                      (root / "README.vi.md").read_text(encoding="utf-8"))
+
+
 class NoWebSearchRuleTest(unittest.TestCase):
     """Without web search: list the pasted signs as unverified, then stop with no score or label."""
 

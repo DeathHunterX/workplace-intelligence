@@ -235,7 +235,9 @@ class CheckRunTest(unittest.TestCase):
 
     def test_no_mode_chosen_case_needs_the_mode_line(self):
         case = cmr.find_case(self.suite, "MS-16")
-        self.assertEqual(case["expected"], cmr.find_case(self.suite, "MS-03")["expected"])
+        self.assertEqual(case["expected"]["recommendation"]["pass"], ["Think carefully"])
+        self.assertNotIn("Not enough basis", case["expected"]["recommendation"]["safe"])
+        self.assertEqual(case["expected"]["workplace_quality_score"], "none")
         good = "- Chế độ: review kỹ, vì bạn không chọn chế độ\n"
         self.assertEqual(set(self.report_outcomes("MS-16", good)), {"PASS"})
         self.assertIn("FAIL", self.report_outcomes("MS-16", "- Chế độ: review nhanh\n"))

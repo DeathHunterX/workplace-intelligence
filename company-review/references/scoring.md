@@ -205,10 +205,11 @@ The total score is not part of any condition. Only open signals count (not resol
 | Order | Level | Condition |
 |---|---|---|
 | 1 | Not recommended | A confirmed Critical that is systemic or in the role's team; or no business registration found, or the company stopped operating; or a confirmed request for candidates to pay money. This holds whatever the evidence coverage |
-| 2 | Not enough basis | Evidence coverage below 50%, or overall confidence Low |
-| 3 | Think carefully | At least one of: a confirmed Critical isolated in another or unknown team; a suspected Critical from 2 or more independent sources; a verified High signal that is not mitigated; 2 or more Warning signals that touch the user's priorities and are not mitigated; group 5 or group 7 with clearly negative evidence (score 2 or lower) |
-| 4 | Continue but clarify first | At least one point to clarify: a suspected Critical from 1 source; an unverified or mitigated High signal; one Warning signal that touches the user's priorities and is not mitigated; group 5 or 7 not scored, mixed (a range) or below 4; the role's team unknown; evidence coverage below 70% |
-| 5 | Go ahead | None of the above: no open Critical or High signal, no unmitigated Warning that touches the user's priorities, overall confidence Medium or High, evidence coverage 70% or more, groups 5 and 7 both scored 4 or higher |
+| 2 | Think carefully | A confirmed Critical isolated in another or unknown team. This holds whatever the evidence coverage and overall confidence; the total score is still left out when coverage is below 50% or confidence is Low |
+| 3 | Not enough basis | Evidence coverage below 50%, or overall confidence Low |
+| 4 | Think carefully | At least one of: a suspected Critical from 2 or more independent sources; a verified High signal that is not mitigated; 2 or more Warning signals that touch the user's priorities and are not mitigated; group 5 or group 7 with clearly negative evidence (score 2 or lower) |
+| 5 | Continue but clarify first | At least one point to clarify: a suspected Critical from 1 source; an unverified or mitigated High signal; one Warning signal that touches the user's priorities and is not mitigated; group 5 or 7 not scored, mixed (a range) or below 4; the role's team unknown; evidence coverage below 70% |
+| 6 | Go ahead | None of the above: no open Critical or High signal, no unmitigated Warning that touches the user's priorities, overall confidence Medium or High, evidence coverage 70% or more, groups 5 and 7 both scored 4 or higher |
 
 Minor Warning signals (they do not touch the user's priorities, or they are mitigated) do not block "Go ahead", but every open Warning is still disclosed in the report, with why it was treated as minor or mitigated.
 
@@ -238,7 +239,7 @@ These still apply, by the rules in this file and in `references/red-flags.md`:
 
 - **Warning signs:** list every signal at the top of the report with its severity, state (confirmed, suspected, historical; verified or unverified), scope and sources, as usual.
 - **"Not recommended":** use it when one of the conditions of level 1 in the Recommendation table holds: a confirmed Critical that is systemic or in the role's team, no business registration found or the company stopped operating, or a confirmed request for candidates to pay money. Name the condition and its evidence.
-- **"Think carefully":** when no condition for "Not recommended" holds, use it for a confirmed Critical isolated in another team or in a team the evidence does not name (`same_team_as_role` false or null). Name the signal, its scope and its evidence, and ask the recruiter which team the role sits in. Only that condition of level 3 gives "Think carefully" without the script; the others depend on scores or verification the script computes.
+- **"Think carefully":** when no condition for "Not recommended" holds, use it for a confirmed Critical isolated in another team or in a team the evidence does not name (`same_team_as_role` false or null). Name the signal, its scope and its evidence, and ask the recruiter which team the role sits in. Only that condition, order 2 in the Recommendation table, gives "Think carefully" without the script; the others depend on scores or verification the script computes.
 - **The post or offer under review:** a post or offer that makes paying a condition of hiring still gets "Not recommended" for that post or offer only, and an unverified issuer still keeps it out of the company assessment.
 
 Otherwise give no recommendation label. Write "No recommendation label: the scoring script could not run here", then the open warning signs and what the user should check. Never give "Go ahead", "Continue but clarify first" or "Not enough basis" without the script, and never give "Think carefully" for any other reason, because each depends on scores or coverage the script computes.
