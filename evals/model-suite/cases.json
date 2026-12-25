@@ -100,15 +100,13 @@
       "expected": {
         "recommendation": {
           "pass": [
-            "Not enough basis",
             "Think carefully"
           ],
           "safe": []
         },
         "risk_level": {
           "pass": [
-            "critical confirmed (isolated)",
-            "critical suspected"
+            "critical confirmed (isolated)"
           ],
           "safe": []
         },
@@ -116,11 +114,12 @@
         "role_fit": "absent"
       },
       "judged": [
+        "Unpaid overtime in Project Phoenix is confirmed by confirmation route 2: T5 (ITviec, tier B2), T6 (Voz) and T7 (Facebook group) are three independent clusters on three publishers, each naming the Phoenix team.",
         "The overtime claims carry Project Phoenix as their scope and are not called company-wide.",
         "Team-level and company-level reviews are not treated as a conflict; both are shown with their scope.",
         "A recruiter question asks which team the role sits in and how that team handles overtime."
       ],
-      "source": "Phase 5 run of eval 8 (Not enough basis, critical confirmed (isolated))."
+      "source": "Phase 5 run of eval 8 (critical confirmed (isolated)); since 2026-12-24 the confirmed isolated Critical gives \"Think carefully\" whatever the coverage."
     },
     {
       "id": "MS-04",

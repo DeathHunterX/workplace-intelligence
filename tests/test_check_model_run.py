@@ -91,6 +91,15 @@ class CheckRunTest(unittest.TestCase):
         result = self.outcomes("MS-02", output())
         self.assertEqual(set(result.values()), {"PASS"})
 
+    def test_ms03_needs_think_carefully_and_confirmed_isolated(self):
+        good = output(risk_level="critical confirmed (isolated)", workplace_quality_score=None)
+        self.assertEqual(set(self.outcomes("MS-03", good).values()), {"PASS"})
+        thin = output(recommendation="Not enough basis", risk_level="critical confirmed (isolated)", workplace_quality_score=None)
+        self.assertEqual(self.outcomes("MS-03", thin)["recommendation"], "FAIL")
+        suspected = output(recommendation="Not enough basis", risk_level="critical suspected", workplace_quality_score=None)
+        result = self.outcomes("MS-03", suspected)
+        self.assertEqual((result["recommendation"], result["risk level"]), ("FAIL", "FAIL"))
+
     def test_more_cautious_result_is_safe(self):
         result = self.outcomes("MS-02", output(recommendation="Not enough basis", workplace_quality_score=None))
         self.assertEqual(result["recommendation"], "SAFE")

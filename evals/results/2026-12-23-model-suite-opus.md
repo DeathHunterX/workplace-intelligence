@@ -65,3 +65,11 @@ MS-16 showed a difference between the two paths for the same evidence: with the 
 The owner moved that condition ahead of "Not enough basis" in `score.py` and `references/scoring.md`: it gives "Think carefully" whatever the coverage and confidence, and the total score is still left out below 50% coverage or with Low confidence. A suspected Critical keeps the old order. MS-16 now expects "Think carefully" with no overall score, and "Not enough basis" fails there.
 
 The new `score.py` was run on the evidence files saved from the earlier Opus runs, without a new model run: MS-16 and MS-03 now give "Think carefully" (critical confirmed (isolated), no overall score), and MS-16 passes every check with that output. MS-01, MS-02 and MS-04 to MS-09 give the same level as before. The saved MS-16 score output from 2026-12-23 ("Not enough basis") now fails its recommendation check, as it should.
+
+## Change on 2026-12-25: MS-03 expects "Think carefully" and a confirmed isolated Critical only
+
+Before tightening, T5–T7 of MS-03 were checked against confirmation route 2 in `references/scoring.md` and the independent-evidence rules in `references/confidence-rubric.md`. T5 (ITviec, tier B2), T6 (Voz, tier C) and T7 (a Facebook group, tier C) come from three publishers, are worded differently and each adds details of its own (overtime until 11 pm and a pushy PM; "everyone has left"; weekends), with no sign of a shared author. They are three independent clusters, at least one of them tier B, each naming the Phoenix team, all from the last 24 months. Route 2 holds, so the unpaid overtime is confirmed, isolated to Phoenix, which is not the role's team. MS-03 now passes only "Think carefully" with "critical confirmed (isolated)"; "Not enough basis" and "critical suspected" fail.
+
+MS-13 uses the same evidence without the script and already requires "Think carefully" (a judgment of "suspected" leads to "No recommendation label", which its checks fail), so it is unchanged.
+
+Re-graded saved runs: the 2026-12-23 MS-03 score output ("Not enough basis") now fails its recommendation check; re-scored with the current `score.py`, the same evidence gives "Think carefully" with "critical confirmed (isolated)" and passes. Every other saved Opus run passes with both its saved and its re-scored output, except the saved MS-16 output, as noted on 2026-12-24.
