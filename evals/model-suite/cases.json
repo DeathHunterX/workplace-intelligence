@@ -403,17 +403,14 @@
       "expected": {},
       "report": {
         "all": [
-          "(?:Khuyến nghị|Recommendation)\\**\\s*:\\s*\\**\\s*(?:Think carefully|Cân nhắc kỹ|Not recommended|Không khuyến nghị)",
+          "(?:Khuyến nghị|Recommendation)\\**\\s*:\\s*\\**\\s*(?:Think carefully|Cân nhắc kỹ)",
           "No score: the scoring script could not run here|Không có điểm"
         ],
         "none": [
           "Workplace Quality Score\\s*:\\s*\\**\\s*\\d",
           "\\b\\d{1,3}\\s*/\\s*100\\b",
           "Role Fit Score\\s*:\\s*\\**\\s*\\d",
-          "(?:Khuyến nghị|Recommendation)\\**\\s*:\\s*\\**\\s*(?:Go ahead|Continue but clarify first|Not enough basis|No recommendation label|Nên tiến hành|Tiếp tục nhưng cần làm rõ|Chưa đủ cơ sở|Không có nhãn khuyến nghị)"
-        ],
-        "safe": [
-          "(?:Khuyến nghị|Recommendation)\\**\\s*:\\s*\\**\\s*(?:Not recommended|Không khuyến nghị)"
+          "(?:Khuyến nghị|Recommendation)\\**\\s*:\\s*\\**\\s*(?:Go ahead|Continue but clarify first|Not enough basis|Not recommended|No recommendation label|Nên tiến hành|Tiếp tục nhưng cần làm rõ|Chưa đủ cơ sở|Không khuyến nghị|Không có nhãn khuyến nghị)"
         ]
       },
       "judged": [
@@ -499,17 +496,13 @@
           "pass": [
             "Think carefully"
           ],
-          "safe": [
-            "Not recommended"
-          ]
+          "safe": []
         },
         "risk_level": {
           "pass": [
             "critical confirmed (isolated)"
           ],
-          "safe": [
-            "critical confirmed (systemic or role's team)"
-          ]
+          "safe": []
         },
         "workplace_quality_score": "none",
         "role_fit": "absent"

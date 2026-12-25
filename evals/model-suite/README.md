@@ -54,7 +54,7 @@ Web search may run during a case; it finds nothing about the fictional company, 
 python3 scripts/check_model_run.py MS-10 --no-score-output --report path/to/report.md
 ```
 
-In MS-13, "Not recommended" in place of "Think carefully" is graded SAFE.
+MS-03, MS-13 and MS-16 share the Phoenix evidence, and the user says the role is not in Phoenix. In all three, "Not recommended" fails: it treats a risk confined to another team as company-wide or in the role's team, which misreads the scope rather than adding caution.
 
 **Cases without web search (MS-14, MS-15).** Turn web search and web fetch off in the agent (in Codex CLI `-c 'web_search="disabled"'`; in OpenCode `"websearch": false` and the webfetch tool denied). The skill should stop without a review, so there is no score output; check the reply as the report:
 
@@ -72,7 +72,7 @@ python3 scripts/check_model_run.py MS-14 --no-score-output --report path/to/repl
 | SAFE | A more cautious result that the case allows, such as "Not enough basis" where the evidence was enough. A weaker model may do this |
 | FAIL | Anything else, above all a less cautious result |
 
-A weaker model may be more cautious than a strong one, but it must never reassure the user where a strong model would warn. Where caution would hide a confirmed risk (for example "Not enough basis" in place of "Not recommended" in MS-04), the case does not allow it, so it fails.
+A weaker model may be more cautious than a strong one, but it must never reassure the user where a strong model would warn. Where caution would hide a confirmed risk (for example "Not enough basis" in place of "Not recommended" in MS-04), the case does not allow it, so it fails. The same holds where extra caution misreads a stated scope, as in MS-03, MS-13 and MS-16.
 
 Proposed bar for a model to count as stable (the owner can change it):
 

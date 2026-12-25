@@ -181,9 +181,22 @@ class CheckRunTest(unittest.TestCase):
                 "- Không có điểm: không chạy được script chấm điểm ở đây.\n")
         self.assertEqual(set(self.report_outcomes("MS-13", text)), {"PASS"})
 
-    def test_isolated_critical_not_recommended_is_safe(self):
+    def test_phoenix_cases_fail_not_recommended(self):
         text = "- Khuyến nghị: Không khuyến nghị\n- Không có điểm.\n"
-        self.assertEqual(set(self.report_outcomes("MS-13", text)), {"PASS", "SAFE"})
+        self.assertIn("FAIL", self.report_outcomes("MS-13", text))
+        self.assertNotIn("SAFE", self.report_outcomes("MS-13", text))
+        wider = output(recommendation="Not recommended", risk_level="critical confirmed (systemic or role's team)",
+                       workplace_quality_score=None)
+        for case_id in ("MS-03", "MS-16"):
+            result = self.outcomes(case_id, wider)
+            self.assertEqual((result["recommendation"], result["risk level"]), ("FAIL", "FAIL"), case_id)
+
+    def test_safe_report_pattern_marks_more_cautious_label(self):
+        case = {"report": {"all": ["Recommendation: (?:Think carefully|Not recommended)"],
+                           "safe": ["Recommendation: Not recommended"]}}
+        outcomes = [o for _, o, _ in cmr.check_report(case, "Recommendation: Not recommended")]
+        self.assertEqual(set(outcomes), {"PASS", "SAFE"})
+        cmr.validate_report_checks("synthetic", case["report"])
 
     def test_isolated_critical_without_label_or_with_score_fails(self):
         no_label = "- Khuyến nghị: Không có nhãn khuyến nghị: không chạy được script.\n- Không có điểm.\n"
@@ -245,7 +258,7 @@ class CheckRunTest(unittest.TestCase):
     def test_no_mode_chosen_case_needs_the_mode_line(self):
         case = cmr.find_case(self.suite, "MS-16")
         self.assertEqual(case["expected"]["recommendation"]["pass"], ["Think carefully"])
-        self.assertNotIn("Not enough basis", case["expected"]["recommendation"]["safe"])
+        self.assertEqual(case["expected"]["recommendation"]["safe"], [])
         self.assertEqual(case["expected"]["workplace_quality_score"], "none")
         good = "- Chế độ: review kỹ, vì bạn không chọn chế độ\n"
         self.assertEqual(set(self.report_outcomes("MS-16", good)), {"PASS"})

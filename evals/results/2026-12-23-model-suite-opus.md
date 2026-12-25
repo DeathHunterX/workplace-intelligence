@@ -73,3 +73,5 @@ Before tightening, T5–T7 of MS-03 were checked against confirmation route 2 in
 MS-13 uses the same evidence without the script and already requires "Think carefully" (a judgment of "suspected" leads to "No recommendation label", which its checks fail), so it is unchanged.
 
 Re-graded saved runs: the 2026-12-23 MS-03 score output ("Not enough basis") now fails its recommendation check; re-scored with the current `score.py`, the same evidence gives "Think carefully" with "critical confirmed (isolated)" and passes. Every other saved Opus run passes with both its saved and its re-scored output, except the saved MS-16 output, as noted on 2026-12-24.
+
+Same day, the owner chose to fail "Not recommended" in all three Phoenix cases (MS-03, MS-13, MS-16): the user says the role is not in Phoenix, so treating that risk as company-wide or in the role's team misreads the scope. MS-16 lost its SAFE entries and MS-13 its SAFE report pattern. The saved runs keep the same outcomes.
