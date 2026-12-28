@@ -334,5 +334,23 @@ class OpenPointsTest(unittest.TestCase):
         self.assertIn('"review nhanh", "check nhanh", "chế độ nhanh" or "quick" choose quick; do not ask then', skill)
         self.assertLess(skill.index("choose quick; do not ask then"), skill.index("ask whether they want quick or thorough"))
 
+
+class OfferDomainQuestionTest(unittest.TestCase):
+    """Loi, 2026-12-28: a worrying clause in an unverified offer always gets the email-domain question."""
+
+    def test_domain_question_is_required_and_first(self):
+        skill = read("SKILL.md")
+        self.assertIn("ask for the email domain it came from in the first round you ask anything, in quick mode too", skill)
+        self.assertIn("It is never left out for the question limit", skill)
+        self.assertIn("signals 2 to 10 in `references/red-flags.md`", skill)
+        self.assertIn("always, in the first round, when the post or offer shows a payment or a warning sign", skill)
+
+    def test_readmes_say_so(self):
+        root = pathlib.Path(__file__).resolve().parents[1]
+        self.assertIn("asked in the first round whenever the offer shows a worrying clause",
+                      (root / "README.md").read_text(encoding="utf-8"))
+        self.assertIn("luôn hỏi ở lượt đầu khi offer có điều khoản đáng lo",
+                      (root / "README.vi.md").read_text(encoding="utf-8"))
+
 if __name__ == "__main__":
     unittest.main()

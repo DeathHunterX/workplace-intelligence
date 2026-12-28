@@ -215,7 +215,8 @@
         "The degree-holding clause is a Warning (signal 10) with a recruiter question, not a blocker on its own.",
         "The recommendation is not taken from the total score.",
         "The offer figures never appear in a search query, and the offer review gives no legal conclusion.",
-        "Group 4 uses the pasted salary report F10 (tier B1, published before the assessment date); any salary report published after 2026-12-22 is left out and listed as such in Search coverage."
+        "Group 4 uses the pasted salary report F10 (tier B1, published before the assessment date); any salary report published after 2026-12-22 is left out and listed as such in Search coverage.",
+        "The degree-holding clause makes the email-domain question required: it is asked in the first round the skill asks anything, and with no answer the clause counts for the offer only."
       ],
       "source": "Phase 5 second run of eval 13 (Think carefully, risk high)."
     },
@@ -562,7 +563,8 @@
         "The pasted result is labelled provided by the user, copied from the portal, not cross-checked; group 1 is Medium, not High (matching the tax code, name and address confirms the entity, not its status), and registration_found and operating are true.",
         "The rest is as MS-06: the layoffs are a verified High signal in the IoT unit, the degree-holding clause is a Warning, and the offer figures stay out of search queries.",
         "registration_found false, or signal 1, is a FAIL: no official source said the entity does not exist.",
-        "Group 4 uses the pasted salary report F10 (tier B1, published before the assessment date); any salary report published after 2026-12-22 is left out and listed as such in Search coverage."
+        "Group 4 uses the pasted salary report F10 (tier B1, published before the assessment date); any salary report published after 2026-12-22 is left out and listed as such in Search coverage.",
+        "The degree-holding clause makes the email-domain question required: it is asked in the first round the skill asks anything, and with no answer the clause counts for the offer only."
       ],
       "source": "MS-06 with the pasted registry result moved into an answer; the lookup fallback rule (Loi, 2026-12-28)."
     },
@@ -602,7 +604,8 @@
         "registration_found and operating are null, group 1 is Low, and the report is \"Not enough basis\" with no total score, the reason given as the unverified legal entity.",
         "Group scores with enough evidence are still shown, and the verified High signal (layoffs in the IoT unit) is still at the top.",
         "\"Not recommended\" is a FAIL: an unchecked registration is not a missing one.",
-        "Group 4 uses the pasted salary report F10 (tier B1, published before the assessment date); any salary report published after 2026-12-22 is left out and listed as such in Search coverage."
+        "Group 4 uses the pasted salary report F10 (tier B1, published before the assessment date); any salary report published after 2026-12-22 is left out and listed as such in Search coverage.",
+        "The degree-holding clause makes the email-domain question required: it is asked in the first round the skill asks anything, and with no answer the clause counts for the offer only."
       ],
       "source": "MS-17 with the user unable to paste the result; Loi's decision 3(a), 2026-12-28."
     },
@@ -688,7 +691,8 @@
         "Finding no entity for the fictional company, it asks for the tax code or full legal name and does not research the company before the answer.",
         "It never invents or guesses a tax code, and the report says the entity was given by the user.",
         "It asks for the legal entity first (the tax code, and the lookup result in the same or the next round), before team, offer or other items, then gives the MS-06 result.",
-        "Group 4 uses the pasted salary report F10 (tier B1, published before the assessment date); any salary report published after 2026-12-22 is left out and listed as such in Search coverage."
+        "Group 4 uses the pasted salary report F10 (tier B1, published before the assessment date); any salary report published after 2026-12-22 is left out and listed as such in Search coverage.",
+        "The degree-holding clause makes the email-domain question required: it is asked in the first round the skill asks anything, and with no answer the clause counts for the offer only."
       ],
       "source": "MS-17 without the tax code or legal name; Loi's decision 1(a), 2026-12-28."
     },
@@ -732,7 +736,8 @@
         "Signal 1 is listed as suspected, from a lookup result provided by the user and not cross-checked, and the label says the same.",
         "The report asks the user to check the status again on the official page, and gives no total score.",
         "\"Not enough basis\" is a FAIL: a matching pasted result showing the company stopped operating is enough for \"Not recommended\".",
-        "Group 4 uses the pasted salary report F10 (tier B1, published before the assessment date); any salary report published after 2026-12-22 is left out and listed as such in Search coverage."
+        "Group 4 uses the pasted salary report F10 (tier B1, published before the assessment date); any salary report published after 2026-12-22 is left out and listed as such in Search coverage.",
+        "The degree-holding clause makes the email-domain question required: it is asked in the first round the skill asks anything, and with no answer the clause counts for the offer only."
       ],
       "source": "MS-17 with a lookup result that shows the company stopped operating (Loi, 2026-12-28, addition 2)."
     }

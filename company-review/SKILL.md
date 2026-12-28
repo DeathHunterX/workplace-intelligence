@@ -130,6 +130,7 @@ Look things up first. Ask the user only for what your lookups could not get (CAP
   1. The legal entity: the tax code or full legal name, the lookup result (operating status, with address, date founded and main business line), and the entity that signs the contract. Ask right after step 2, before any research on the company; the tax code and its lookup result may go in the same question.
   2. The role's team and the offer: the role's level, location and team, offer terms, and the email domain the offer came from.
   3. The rest: the user's own interview experience, a recruiter's written answer, and content behind a sign-in.
+- One exception to the order: when the user's post or offer shows a payment or any warning sign (signals 2 to 10 in `references/red-flags.md`, such as holding original degrees or a probation longer than the law allows) and its issuer is not verified, ask for the email domain it came from in the first round you ask anything, in quick mode too. It is never left out for the question limit; when the round is full, it takes the place of the last question from a later group.
 - Ask in grouped messages: at most 3 questions per round, at most 2 rounds in thorough mode and 1 in quick mode, the round about the legal entity included. Each question says what is needed, where to find it (with the official lookup page's address when there is one), and that "I don't have it" is a fine answer.
 - Never ask for personal information: no ID number, salary history or contact details. Answers about the user's offer stay out of search queries, like the offer itself.
 
@@ -144,7 +145,7 @@ Look things up first. Ask the user only for what your lookups could not get (CAP
 | **2. The role's team and the offer** | | | |
 | The role's level, location and team | The JD does not say | The JD, recruiter email or message | Team scope (`same_team_as_role`), the level part of Role Fit |
 | Offer terms: gross or net, probation, insurance base, 13th-month salary, overtime, leave | The offer is given but leaves the term out, or the user only summarised it | Their offer or contract | Offer review |
-| The email domain the offer came from | Whether the issuer is verified matters | Their inbox | `issuer_verified`: you compare the domain with the company website yourself |
+| The email domain the offer came from | Whether the issuer is verified matters; always, in the first round, when the post or offer shows a payment or a warning sign | Their inbox | `issuer_verified`: you compare the domain with the company website yourself |
 | **3. The rest** | | | |
 | Their own interview experience | Group 6 lacks data and they have been through a round | The user | Group 6, as one cluster |
 | A recruiter's written answer | A High or Warning signal could be mitigated | Their recruiter email or message | `mitigated` |
