@@ -311,5 +311,28 @@ class LookupFallbackRuleTest(unittest.TestCase):
         self.assertIn("Skill tự tra trước và chỉ hỏi bạn khi một lần tra không được",
                       (root / "README.vi.md").read_text(encoding="utf-8"))
 
+
+class OpenPointsTest(unittest.TestCase):
+    """Loi, 2026-12-28: sources after the assessment date, retold claims, and mode words."""
+
+    def test_sources_after_the_assessment_date_are_left_out(self):
+        rubric = read("references", "confidence-rubric.md")
+        self.assertIn("Leave out any source published after it, even when a search finds it", rubric)
+        self.assertIn('"published after the assessment date, not used"', rubric)
+        self.assertIn("Leave out any source published after the assessment date", read("SKILL.md"))
+
+    def test_retold_claim_is_a_lead_not_a_signal(self):
+        flags = read("references", "red-flags.md")
+        self.assertIn("is not a credible report and not a signal: list it as a lead to check", flags)
+        self.assertIn("never counts in the risk level, scores or recommendation", flags)
+        self.assertIn("Lead to check, not a signal", read("assets", "report-template.md"))
+        self.assertIn("listed as a lead to check, never as a signal", read("SKILL.md"))
+
+    def test_mode_words_choose_the_mode(self):
+        skill = read("SKILL.md")
+        self.assertIn('"review kỹ", "xem kỹ", "chế độ kỹ" or "thorough" choose thorough', skill)
+        self.assertIn('"review nhanh", "check nhanh", "chế độ nhanh" or "quick" choose quick; do not ask then', skill)
+        self.assertLess(skill.index("choose quick; do not ask then"), skill.index("ask whether they want quick or thorough"))
+
 if __name__ == "__main__":
     unittest.main()

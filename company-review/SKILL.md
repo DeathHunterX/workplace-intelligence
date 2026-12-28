@@ -48,7 +48,7 @@ There are three branch points: a company outside v1 scope (ask before continuing
 
 ### 1. Take the inputs
 
-Check that the company name and the JD are present; ask for any that is missing. If the user gave a tax code or full legal entity name, use it; if not, do not ask for it yet: you look for it in step 2. Also read the offer and priorities if given. If the user has not said which mode, ask whether they want quick or thorough. If they do not answer or do not choose, run thorough and say so on the report's Mode line: "thorough, because no mode was chosen".
+Check that the company name and the JD are present; ask for any that is missing. If the user gave a tax code or full legal entity name, use it; if not, do not ask for it yet: you look for it in step 2. Also read the offer and priorities if given. Words in the user's message such as "review kỹ", "xem kỹ", "chế độ kỹ" or "thorough" choose thorough, and "review nhanh", "check nhanh", "chế độ nhanh" or "quick" choose quick; do not ask then. If the user has not said which mode, ask whether they want quick or thorough. If they do not answer or do not choose, run thorough and say so on the report's Mode line: "thorough, because no mode was chosen".
 
 ### 2. Identify the legal entity
 
@@ -69,7 +69,7 @@ If web search or web fetch is not available, do not write a report from memory: 
 
 Log every search query and platform you tried, with what it returned, for the "Search coverage" section. Social media search is never complete: say which platforms were searched and which were not.
 
-For each finding, record the claim, URL, publisher, publication date, access date, source tier, claim type and scope (definitions in `references/confidence-rubric.md`). If there is no publication date, write "date unknown" instead of guessing.
+For each finding, record the claim, URL, publisher, publication date, access date, source tier, claim type and scope (definitions in `references/confidence-rubric.md`). If there is no publication date, write "date unknown" instead of guessing. Leave out any source published after the assessment date (today, or the date the user gives), as `references/confidence-rubric.md` says.
 
 Quick mode: prioritise group 1 (legal), warning signs, and enough information to write the questions to ask; only skim the other groups.
 
@@ -154,7 +154,7 @@ Label every value the user gives "provided by the user", with where they took it
 
 Never take these from the user's word alone, and do not ask for them. If the user offers one, note it as a lead to search and a question for the recruiter, and leave it out of scores, risks and labels:
 
-1. Reviews or opinions of other people retold ("a friend who works there says..."): a secondhand report. Reviews pasted word for word from a review page still count, as the table says.
+1. Reviews or opinions of other people retold ("a friend who works there says..."): a secondhand report, listed as a lead to check, never as a signal (`references/red-flags.md`). Reviews pasted word for word from a review page still count, as the table says.
 2. Market pay ranges, or what other people are paid at the company.
 3. Confirming a Critical risk: only the confirmation routes in `references/scoring.md` confirm one.
 4. A risk resolved or mitigated by a verbal promise ("the recruiter said my team was not affected"): a written company answer is needed.

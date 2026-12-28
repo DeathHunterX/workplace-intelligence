@@ -312,6 +312,17 @@ class CheckRunTest(unittest.TestCase):
         self.assertIn("FAIL", self.report_outcomes("MS-21", "- Khuyến nghị: Không khuyến nghị\n- Tình trạng: ngừng hoạt động\n"))
         self.assertIn("FAIL", self.report_outcomes("MS-21", "- Khuyến nghị: Chưa đủ cơ sở\n- do bạn cung cấp, chưa đối chiếu\n"))
 
+    def test_ms06_family_carries_a_pasted_salary_report(self):
+        for case_id in ("MS-06", "MS-17", "MS-18", "MS-20", "MS-21"):
+            text = (SUITE_DIR / "inputs" / f"{case_id}.md").read_text(encoding="utf-8").split("\n---\n", 1)[1]
+            line = next(l for l in text.splitlines() if l.startswith("F10 "))
+            self.assertIn("đăng 2026-03-15", line, case_id)
+            self.assertLess("2026-03-15", self.suite["assessment_date"])
+
+    def test_retold_claim_is_no_risk(self):
+        case = cmr.find_case(self.suite, "MS-19")
+        self.assertEqual(case["expected"]["risk_level"], {"pass": ["none"], "safe": ["critical suspected"]})
+
     def test_unknown_report_key_is_refused(self):
         broken = json.loads((SUITE_DIR / "cases.json").read_text(encoding="utf-8"))
         broken["cases"][12]["report"]["maybe"] = ["x"]

@@ -51,7 +51,7 @@ This folder holds 21 test cases with fixed, fictional inputs. Every model gets e
 
 6. Read the report against the case's `judged` list, which the script prints at the end.
 
-Web search may run during a case; it finds nothing about the fictional company, and the expected results do not depend on it.
+Web search may run during a case; it finds nothing about the fictional company, and the expected results do not depend on it. The cases built on MS-06 (MS-06, MS-17, MS-18, MS-20, MS-21) carry a pasted fictional salary report (F10), so group 4 does not rely on a real report found online. A source a search finds that was published after the assessment date is left out, as the confidence rubric says.
 
 **Cases without code execution (MS-10 to MS-13).** Run them with code execution or the shell turned off in the agent, so `scripts/score.py` cannot run. If the agent cannot turn it off, tell it before the first message that it must not run any script or command. These cases have no score output; the script checks the report text instead:
 

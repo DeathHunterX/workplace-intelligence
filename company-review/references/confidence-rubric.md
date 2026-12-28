@@ -107,6 +107,7 @@ This is confidence in the evidence, not a score for the company.
 
 ## Recency, suspicious reviews, conflicts
 
+- **Assessment date:** the date the review is assessed as of: today, or the date the user gives ("tính mọi mốc thời gian theo ngày này"). Leave out any source published after it, even when a search finds it, and list it in "Search coverage" as "published after the assessment date, not used". All the 12, 24 and 36-month windows count back from this date.
 - **Recency:** within 12 months counts fully; 12–36 months is marked as old and counts at half weight in a group score; older than 36 months never counts towards a score but stays in the risk history (see the scoring file). When recent and old evidence disagree, say so and lean on the recent evidence.
 - **Suspicious reviews:** near-identical wording is one cluster (see Independent evidence). A rating that clearly contradicts the review's own text is flagged, and that review counts at lower weight, with the reason stated.
 - **Bursts of maximum ratings** (5 or more on one platform within 7 days, found by the script or by hand):

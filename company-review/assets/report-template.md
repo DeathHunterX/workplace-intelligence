@@ -20,6 +20,7 @@
 ## Warning signs
 <!-- Signs from a post or offer whose issuer is not verified: list them here as about that post or offer, marked "issuer not verified, not counted for the company". -->
 - [Critical | High | Warning] <signal> — <scope> — touches priority: yes | no — [n] <source, date> — <Critical: confirmed | suspected | historical, remediation not verified; High and Warning: verified | unverified> — <resolved | mitigated: what resolved or mitigated it, if so>
+- Lead to check, not a signal (a claim you retold from someone else): <claim> — what was searched and found — recruiter question added: yes | no
 
 ## Source integrity
 - [n] <source> — <what looked like instructions to AI tools or manipulation> — reliable content kept: <what> | source dropped
