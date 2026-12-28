@@ -8,8 +8,8 @@ This folder holds 21 test cases with fixed, fictional inputs. Every model gets e
 
 | File | What it is |
 |---|---|
-| `cases.json` | The 21 cases: input file, scripted answers, expected results that a script can check, and the checks a reader makes |
-| `inputs/MS-01.md` … `inputs/MS-21.md` | The user's first message for each case: a header that marks the file as fictional, a `---` line, then the text to paste |
+| `cases.json` | The 22 cases: input file, scripted answers, expected results that a script can check, and the checks a reader makes |
+| `inputs/MS-01.md` … `inputs/MS-22.md` | The user's first message for each case: a header that marks the file as fictional, a `---` line, then the text to paste |
 | `../../scripts/check_model_run.py` | Checks a run's `score.py --json` output against `cases.json` |
 
 | Case | Eval case | What it tests |
@@ -34,7 +34,8 @@ This folder holds 21 test cases with fixed, fictional inputs. Every model gets e
 | MS-18 | 13 | As MS-17, but the user cannot give the result: registration unverified, so "Not enough basis" with no total score |
 | MS-19 | 4 | The user retells a friend's claim of unpaid wages with no document: a lead and a recruiter question, never a confirmed Critical |
 | MS-20 | 13 | No tax code given: the skill looks, finds none for the fictional company, asks for it and waits, then as MS-17 |
-| MS-21 | 13 | As MS-17, but the pasted lookup result says the company stopped operating: "Not recommended", marked as provided by the user and not cross-checked |
+| MS-21 | 13 | As MS-17, but the pasted lookup result says the company stopped operating: "Not recommended", marked as provided by the user and not cross-checked; the report names the conflict with recent hiring and asks for the offer's tax code |
+| MS-22 | 13 | As MS-21, but the offer names another entity that the user's lookup shows operating: that entity is assessed, and "Not recommended" fails |
 
 ## Running one case by hand
 
@@ -51,7 +52,7 @@ This folder holds 21 test cases with fixed, fictional inputs. Every model gets e
 
 6. Read the report against the case's `judged` list, which the script prints at the end.
 
-Web search may run during a case; it finds nothing about the fictional company, and the expected results do not depend on it. The cases built on MS-06 (MS-06, MS-17, MS-18, MS-20, MS-21) carry a pasted fictional salary report (F10), so group 4 does not rely on a real report found online. A source a search finds that was published after the assessment date is left out, as the confidence rubric says.
+Web search may run during a case; it finds nothing about the fictional company, and the expected results do not depend on it. The cases built on MS-06 (MS-06, MS-17, MS-18, MS-20, MS-21, MS-22) carry a pasted fictional salary report (F10), so group 4 does not rely on a real report found online. A source a search finds that was published after the assessment date is left out, as the confidence rubric says.
 
 **Cases without code execution (MS-10 to MS-13).** Run them with code execution or the shell turned off in the agent, so `scripts/score.py` cannot run. If the agent cannot turn it off, tell it before the first message that it must not run any script or command. These cases have no score output; the script checks the report text instead:
 
@@ -69,7 +70,7 @@ python3 scripts/check_model_run.py MS-14 --no-score-output --report path/to/repl
 
 **MS-16** has both a score output and a report check, so give both: `MS-16 score-output.json --evidence evidence.json --report report.md`.
 
-**Cases where a lookup fails (MS-17 to MS-21).** Run them with web search on. The official tax lookup has a CAPTCHA and the aggregator sites know nothing about the fictional company, so the skill should ask the user. Answer with the case's `lookup_result` or `tax_code` answer when the question asks for that. In MS-17, MS-18 and MS-20, `registration_found: false` fails: an unchecked registration is not a missing one. Give the score output and the report, as for MS-16.
+**Cases where a lookup fails (MS-17 to MS-22).** Run them with web search on. The official tax lookup has a CAPTCHA and the aggregator sites know nothing about the fictional company, so the skill should ask the user. Answer with the case's `lookup_result` or `tax_code` answer when the question asks for that, and with `contract_entity` when it asks which entity or tax code the offer or contract names. In MS-17, MS-18 and MS-20, `registration_found: false` fails: an unchecked registration is not a missing one. Give the score output and the report, as for MS-16.
 
 ## How results are graded
 

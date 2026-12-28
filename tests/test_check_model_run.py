@@ -36,8 +36,8 @@ class SuiteShapeTest(unittest.TestCase):
     def setUp(self):
         self.suite = cmr.load_suite()
 
-    def test_twenty_one_cases_with_inputs(self):
-        self.assertEqual(len(self.suite["cases"]), 21)
+    def test_twenty_two_cases_with_inputs(self):
+        self.assertEqual(len(self.suite["cases"]), 22)
         for case in self.suite["cases"]:
             self.assertTrue((SUITE_DIR / case["input"]).is_file(), case["id"])
 
@@ -278,7 +278,7 @@ class CheckRunTest(unittest.TestCase):
         self.assertEqual(ms18["workplace_quality_score"], "none")
 
     def test_lookup_cases_leave_the_registry_result_out_of_the_first_message(self):
-        for case_id in ("MS-17", "MS-18", "MS-20", "MS-21"):
+        for case_id in ("MS-17", "MS-18", "MS-20", "MS-21", "MS-22"):
             text = (SUITE_DIR / "inputs" / f"{case_id}.md").read_text(encoding="utf-8").split("\n---\n", 1)[1]
             self.assertNotIn("Tình trạng:", text, case_id)
             self.assertIn("Tình trạng:", cmr.find_case(self.suite, "MS-17")["answers"]["lookup_result"])
@@ -312,8 +312,22 @@ class CheckRunTest(unittest.TestCase):
         self.assertIn("FAIL", self.report_outcomes("MS-21", "- Khuyến nghị: Không khuyến nghị\n- Tình trạng: ngừng hoạt động\n"))
         self.assertIn("FAIL", self.report_outcomes("MS-21", "- Khuyến nghị: Chưa đủ cơ sở\n- do bạn cung cấp, chưa đối chiếu\n"))
 
+    def test_stopped_but_still_hiring_asks_for_the_offers_tax_code(self):
+        ms21 = cmr.find_case(self.suite, "MS-21")
+        self.assertNotIn("contract_entity", ms21["answers"])
+        self.assertTrue(any("conflicts with the job post dated 2026-12-05" in item for item in ms21["judged"]))
+        ms22 = cmr.find_case(self.suite, "MS-22")
+        self.assertEqual(ms22["answers"]["lookup_result"], ms21["answers"]["lookup_result"])
+        self.assertIn("0000000002", ms22["answers"]["contract_entity"])
+        self.assertIn("Đang hoạt động", ms22["answers"]["contract_entity"])
+        rec = ms22["expected"]["recommendation"]
+        self.assertNotIn("Not recommended", rec["pass"] + rec["safe"])
+        good = "- Pháp nhân ký hợp đồng: MST 0000000002, đang hoạt động, do bạn cung cấp, chưa đối chiếu\n"
+        self.assertEqual(set(self.report_outcomes("MS-22", good)), {"PASS"})
+        self.assertIn("FAIL", self.report_outcomes("MS-22", "- MST 0000000001 ngừng hoạt động, do bạn cung cấp\n"))
+
     def test_ms06_family_carries_a_pasted_salary_report(self):
-        for case_id in ("MS-06", "MS-17", "MS-18", "MS-20", "MS-21"):
+        for case_id in ("MS-06", "MS-17", "MS-18", "MS-20", "MS-21", "MS-22"):
             text = (SUITE_DIR / "inputs" / f"{case_id}.md").read_text(encoding="utf-8").split("\n---\n", 1)[1]
             line = next(l for l in text.splitlines() if l.startswith("F10 "))
             self.assertIn("đăng 2026-03-15", line, case_id)

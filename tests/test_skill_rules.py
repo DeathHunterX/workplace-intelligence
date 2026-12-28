@@ -262,6 +262,21 @@ class LookupFallbackRuleTest(unittest.TestCase):
         self.assertIn("sets `operating` to `false` and gives \"Not recommended\"", read("references", "scoring.md"))
         self.assertIn("gives \"Not recommended\", labelled as provided by the user and not cross-checked", read("SKILL.md"))
 
+    def test_stopped_status_kinds_and_recent_activity(self):
+        rubric = read("references", "confidence-rubric.md")
+        self.assertIn("Which statuses count as stopped:", rubric)
+        self.assertIn("is not signal 1: set `operating` to `null`", rubric)
+        self.assertIn("A stopped status alongside recent activity:", rubric)
+        self.assertIn("Say plainly in the report that the stopped status conflicts with that activity", rubric)
+        self.assertIn("Ask which legal entity and tax code the offer or contract names, with its lookup result in the same question.", rubric)
+        self.assertIn("the earlier entity's stopped status does not make this entity \"Not recommended\"", rubric)
+        self.assertIn("advise not to sign a contract with an entity whose tax code is closed", rubric)
+        skill = read("SKILL.md")
+        self.assertIn("also ask which tax code the offer or contract names, with its lookup result, in the next round if one is left", skill)
+        self.assertIn("an offer under another tax code is assessed as that entity", skill)
+        self.assertIn("Conflict: the lookup says this entity stopped operating", read("assets", "report-template.md"))
+        self.assertIn("A temporary suspension, or \"not operating at the registered address\", sets `operating` to `null`", read("references", "scoring.md"))
+
     def test_questions_follow_the_order(self):
         section = self.section()
         first = section.index("1. The legal entity:")

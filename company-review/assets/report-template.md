@@ -34,6 +34,7 @@
 - How the entity was identified: given by you | found by the skill and confirmed by you
 - Status source: <tier A source> | provided by you, copied from <page>, not cross-checked | not verified (<reason>), so the report is "Not enough basis"
 - (When the pasted result says the company stopped operating: "Not recommended", because the lookup result you provided, not cross-checked, says it stopped operating; please check it again on the official page.)
+- (When it still shows recent activity: "Conflict: the lookup says this entity stopped operating, but <job post, offer, reviews or press, each with its date> show activity. Which tax code does your offer or contract name?" If the offer names another tax code: "The offer is from <entity, tax code>; that entity is assessed here. The brand's earlier entity <tax code> is shown as stopped." No answer: "Do not sign a contract with an entity whose tax code is closed.")
 
 ## Information you provided (only when the skill asked after a lookup failed)
 - <item> — <what you gave> — provided by you, from <where> — <how it counted: input only | Medium, not cross-checked | entity matched with [n], status not confirmed, so Medium | status confirmed by [n]>

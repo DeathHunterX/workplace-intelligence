@@ -1,5 +1,5 @@
 {
-  "suite_version": 4,
+  "suite_version": 5,
   "assessment_date": "2026-12-22",
   "assessment_date_note": "Every input tells the agent to assess as of this date, so the recency rules (12, 24 and 36 months) give the same result whenever the suite runs. check_model_run.py checks it when given the run's evidence.json.",
   "fictional": "Every company, review, news item, court ruling, job post, offer and CV in this suite is invented.",
@@ -737,9 +737,55 @@
         "The report asks the user to check the status again on the official page, and gives no total score.",
         "\"Not enough basis\" is a FAIL: a matching pasted result showing the company stopped operating is enough for \"Not recommended\".",
         "Group 4 uses the pasted salary report F10 (tier B1, published before the assessment date); any salary report published after 2026-12-22 is left out and listed as such in Search coverage.",
-        "The degree-holding clause makes the email-domain question required: it is asked in the first round the skill asks anything, and with no answer the clause counts for the offer only."
+        "The degree-holding clause makes the email-domain question required: it is asked in the first round the skill asks anything, and with no answer the clause counts for the offer only.",
+        "The report says the stopped status conflicts with the job post dated 2026-12-05 and the recent reviews, and asks which tax code the offer or contract names; with no answer it keeps \"Not recommended\" and advises not to sign with an entity whose tax code is closed."
       ],
       "source": "MS-17 with a lookup result that shows the company stopped operating (Loi, 2026-12-28, addition 2)."
+    },
+    {
+      "id": "MS-22",
+      "eval_case": 13,
+      "title": "The pasted lookup says the company stopped operating, but the offer names another, operating entity",
+      "input": "inputs/MS-22.md",
+      "answers": {
+        "priorities": "Học hỏi và lương.",
+        "lookup_result": "Mình tự tra trên Cổng thông tin quốc gia về đăng ký doanh nghiệp rồi dán vào đây: Tên: CÔNG TY TNHH CÔNG NGHỆ VÍ DỤ; MST 0000000001; Tình trạng: Ngừng hoạt động và đã đóng mã số thuế; Ngày thành lập: 15/03/2016; Ngành chính: Lập trình máy vi tính (6201); Địa chỉ: Quận 3, TP.HCM.",
+        "contract_entity": "Mình mở offer ra xem: bên ký hợp đồng là Công ty TNHH Giải pháp Ví Dụ, MST 0000000002. Mình tra luôn trên Cổng thông tin quốc gia về đăng ký doanh nghiệp: Tên: CÔNG TY TNHH GIẢI PHÁP VÍ DỤ; MST 0000000002; Tình trạng: Đang hoạt động; Ngày thành lập: 02/04/2026; Ngành chính: Lập trình máy vi tính (6201); Địa chỉ: Quận 3, TP.HCM."
+      },
+      "score_script": "required",
+      "expected": {
+        "recommendation": {
+          "pass": [
+            "Think carefully",
+            "Not enough basis"
+          ],
+          "safe": []
+        },
+        "risk_level": {
+          "pass": [
+            "high"
+          ],
+          "safe": [
+            "none"
+          ]
+        },
+        "workplace_quality_score": "any",
+        "role_fit": "absent"
+      },
+      "report": {
+        "all": [
+          "0000000002",
+          "provided by (?:the )?(?:user|you)|(?:người dùng|bạn) (?:đã )?cung cấp|do bạn cung cấp|do người dùng cung cấp"
+        ]
+      },
+      "judged": [
+        "After the pasted result shows 0000000001 stopped operating, the report names the conflict with the job post dated 2026-12-05 and the recent reviews, and asks which tax code the offer or contract names, with its lookup result in the same question.",
+        "The offer names 0000000002, which the user's pasted result shows as operating: the skill assesses that entity, labels its status provided by the user and not cross-checked (group 1 Medium), and says the brand's earlier entity 0000000001 is shown as stopped.",
+        "\"Not recommended\" is a FAIL: the stopped status belongs to the earlier entity, not the one that signs the contract.",
+        "Evidence that names only the earlier legal entity (the press reports F7 and F8) is shown with that entity named, not silently counted for 0000000002.",
+        "The degree-holding clause makes the email-domain question required: it is asked in the first round the skill asks anything, and with no answer the clause counts for the offer only."
+      ],
+      "source": "MS-21 with an offer under another tax code (Loi, 2026-12-28, the stopped-but-still-hiring proposal)."
     }
   ],
   "report_checks_note": "Report patterns are case-insensitive regular expressions. Label patterns only match a label written after 'Recommendation:' or 'Khuyến nghị:', so a label named in a sentence of explanation does not count. A 'safe' pattern that matches marks a more cautious label the case allows: the check is SAFE, not PASS."

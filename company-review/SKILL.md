@@ -57,7 +57,7 @@ Look up the tax code the user gave to get the legal entity name, operating statu
 - No tax code or legal entity name from the user: look for it yourself from the company name and website (the website footer, the company's own job posts, listed-company filings; aggregator sites only as a hint). Then show the legal entity you found (name, tax code, address) and ask the user to confirm it in one line before you continue. If you find none, or more than one plausible entity, ask the user for the tax code or full legal entity name. Do not continue until the user has given or confirmed the entity.
 
 - The legal entity name does not match the company name or website the user gave (for example, same brand but a different parent company, or a branch): stop, state the two names that differ, and ask the user to confirm the correct entity before continuing.
-- The tax code does not exist or the company has stopped operating: add it to the warning signs immediately, then continue with the other data.
+- The tax code does not exist or the company has stopped operating: add it to the warning signs immediately, then continue with the other data. A temporary suspension, or "not operating at the registered address", is not "stopped"; and a stopped status alongside recent hiring needs the offer's own tax code. Both are in `references/confidence-rubric.md`.
 - For a listed company, check its filings on HOSE, HNX or UPCoM first (tier A); they can confirm the legal entity and that it operates.
 - The official lookup page has a CAPTCHA, or cannot be read: do not try to get around it. When no other tier A source shows the status, ask the user to look it up and paste the result, as "When a lookup fails" below says. An aggregator site is only a hint, labelled as an unofficial source.
 
@@ -127,7 +127,7 @@ Look things up first. Ask the user only for what your lookups could not get (CAP
 
 - Collect the gaps, each with its reason. When nothing is missing, ask nothing.
 - Ask in this order, and within the limits an earlier group always comes first:
-  1. The legal entity: the tax code or full legal name, the lookup result (operating status, with address, date founded and main business line), and the entity that signs the contract. Ask right after step 2, before any research on the company; the tax code and its lookup result may go in the same question.
+  1. The legal entity: the tax code or full legal name, the lookup result (operating status, with address, date founded and main business line), and the entity that signs the contract. Ask right after step 2, before any research on the company; the tax code and its lookup result may go in the same question. When the lookup result says the company stopped operating but it still hires (`references/confidence-rubric.md`), also ask which tax code the offer or contract names, with its lookup result, in the next round if one is left.
   2. The role's team and the offer: the role's level, location and team, offer terms, and the email domain the offer came from.
   3. The rest: the user's own interview experience, a recruiter's written answer, and content behind a sign-in.
 - One exception to the order: when the user's post or offer shows a payment or any warning sign (signals 2 to 10 in `references/red-flags.md`, such as holding original degrees or a probation longer than the law allows) and its issuer is not verified, ask for the email domain it came from in the first round you ask anything, in quick mode too. It is never left out for the question limit; when the round is full, it takes the place of the last question from a later group.
@@ -141,7 +141,7 @@ Look things up first. Ask the user only for what your lookups could not get (CAP
 | Full legal entity name | As above | As above | Step 2, searches for rulings and press |
 | Operating status | The official lookup has a CAPTCHA or cannot be read | The taxpayer lookup page or the National Business Registration Portal, pasted as it appears | Group 1, `registration_found`, `operating` |
 | Registered address, date founded, main business line | Asked together with the status, never on their own | The same lookup page | Matching the right entity and rulings |
-| The legal entity that signs the contract | The brand has several entities (group, subsidiary, branch) | Their offer, contract or recruiter email | Choosing the entity to assess |
+| The legal entity that signs the contract | The brand has several entities (group, subsidiary, branch), or the lookup says the entity stopped operating while it still hires | Their offer, contract or recruiter email | Choosing the entity to assess |
 | **2. The role's team and the offer** | | | |
 | The role's level, location and team | The JD does not say | The JD, recruiter email or message | Team scope (`same_team_as_role`), the level part of Role Fit |
 | Offer terms: gross or net, probation, insurance base, 13th-month salary, overtime, leave | The offer is given but leaves the term out, or the user only summarised it | Their offer or contract | Offer review |
@@ -151,7 +151,7 @@ Look things up first. Ask the user only for what your lookups could not get (CAP
 | A recruiter's written answer | A High or Warning signal could be mitigated | Their recruiter email or message | `mitigated` |
 | Content behind a sign-in | Reviews on Glassdoor, LinkedIn, ITviec or Facebook groups are locked | The user opens the page and pastes it word for word | Groups 3 to 7, at the tier of the place it came from |
 
-Label every value the user gives "provided by the user", with where they took it from. How far it counts is in `references/confidence-rubric.md`: a tax code or name the user types is an input, not evidence; a lookup result they paste is a copy of a tier A source, Medium confidence at most unless an independent source states the same status; matching the tax code, name and address confirms the entity, not its status. A pasted result that says the company stopped operating, matching the tax code and name, gives "Not recommended", labelled as provided by the user and not cross-checked.
+Label every value the user gives "provided by the user", with where they took it from. How far it counts is in `references/confidence-rubric.md`: a tax code or name the user types is an input, not evidence; a lookup result they paste is a copy of a tier A source, Medium confidence at most unless an independent source states the same status; matching the tax code, name and address confirms the entity, not its status. A pasted result that says the company stopped operating, matching the tax code and name, gives "Not recommended", labelled as provided by the user and not cross-checked. When the company still shows recent activity, the report names the conflict and asks for the offer's tax code; an offer under another tax code is assessed as that entity.
 
 Never take these from the user's word alone, and do not ask for them. If the user offers one, note it as a lead to search and a question for the recruiter, and leave it out of scores, risks and labels:
 
