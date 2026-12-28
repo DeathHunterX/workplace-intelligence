@@ -32,9 +32,10 @@
 
 - How the entity was identified: given by you | found by the skill and confirmed by you
 - Status source: <tier A source> | provided by you, copied from <page>, not cross-checked | not verified (<reason>), so the report is "Not enough basis"
+- (When the pasted result says the company stopped operating: "Not recommended", because the lookup result you provided, not cross-checked, says it stopped operating; please check it again on the official page.)
 
 ## Information you provided (only when the skill asked after a lookup failed)
-- <item> — <what you gave> — provided by you, from <where> — <how it counted: input only | Medium, not cross-checked | cross-checked with [n]>
+- <item> — <what you gave> — provided by you, from <where> — <how it counted: input only | Medium, not cross-checked | entity matched with [n], status not confirmed, so Medium | status confirmed by [n]>
 - <item> — not given — Not enough basis (<reason>); recruiter question added: yes | no
 
 ## Assessment by group (repeat for the 7 groups)

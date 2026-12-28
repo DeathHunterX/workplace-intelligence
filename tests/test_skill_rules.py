@@ -230,7 +230,7 @@ class LookupFallbackRuleTest(unittest.TestCase):
     def test_question_budget(self):
         section = self.section()
         self.assertIn("at most 3 questions per round, at most 2 rounds in thorough mode and 1 in quick mode", section)
-        self.assertIn("This applies only when web search works and one lookup fails", section)
+        self.assertIn("This applies only when web search works; without web search, follow the next section instead.", section)
         self.assertIn("Never ask for personal information", section)
 
     def test_never_from_the_users_word_alone(self):
@@ -248,14 +248,53 @@ class LookupFallbackRuleTest(unittest.TestCase):
         self.assertIn("`registration_found` and `operating` are `null`, group 1 stays Low and the whole report is \"Not enough basis\"", section)
         self.assertIn("still show each group score that has enough evidence", section)
 
-    def test_pasted_lookup_result_is_medium_until_cross_checked(self):
+    def test_pasted_lookup_result_is_medium_until_a_source_states_the_status(self):
         rubric = read("references", "confidence-rubric.md")
         self.assertIn("A tax code or legal entity name the user types is an input, not evidence.", rubric)
-        self.assertIn("Group 1 is Medium at most, and High only when its tax code, legal name and address match", rubric)
+        self.assertIn("confirm which entity it is, not its status, so group 1 stays Medium", rubric)
+        self.assertIn("High needs an independent source that states the operating status itself", rubric)
+        self.assertNotIn("High only when its tax code, legal name and address match", rubric)
+
+    def test_pasted_stopped_company_is_not_recommended(self):
+        rubric = read("references", "confidence-rubric.md")
+        self.assertIn("says the company has stopped operating, or that its tax code is closed, and that matches the tax code and legal name", rubric)
+        self.assertIn('"suspected: from a lookup result provided by the user, not cross-checked"', rubric)
+        self.assertIn("sets `operating` to `false` and gives \"Not recommended\"", read("references", "scoring.md"))
+        self.assertIn("gives \"Not recommended\", labelled as provided by the user and not cross-checked", read("SKILL.md"))
+
+    def test_questions_follow_the_order(self):
+        section = self.section()
+        first = section.index("1. The legal entity:")
+        second = section.index("2. The role's team and the offer:")
+        third = section.index("3. The rest:")
+        self.assertLess(first, second)
+        self.assertLess(second, third)
+        self.assertIn("Ask right after step 2, before any research on the company", section)
+        self.assertIn("within the limits an earlier group always comes first", section)
+        self.assertIn("When nothing is missing, ask nothing.", section)
+
+    def test_askable_list_is_the_same_everywhere(self):
+        section = self.section()
+        table = section[section.index("| Item the user may give"):section.index("Label every value the user gives")]
+        rows = [line.split("|")[1].strip() for line in table.splitlines()[2:] if line.startswith("|")]
+        groups = [r for r in rows if r.startswith("**")]
+        self.assertEqual(groups, ["**1. The legal entity**", "**2. The role's team and the offer**", "**3. The rest**"])
+        self.assertEqual(len(rows) - len(groups), 11)
+        root = pathlib.Path(__file__).resolve().parents[1]
+        english = (root / "README.md").read_text(encoding="utf-8")
+        vietnamese = (root / "README.vi.md").read_text(encoding="utf-8")
+        for words in ("(1) the legal entity: tax code or legal name, the official lookup result, the entity that signs the contract",
+                      "(2) the role's team and your offer: level, location, team, offer terms, the email domain the offer came from",
+                      "(3) the rest: your own interview, a recruiter's written answer, content behind a sign-in"):
+            self.assertIn(words, english)
+        for words in ("(1) pháp nhân: MST hoặc tên pháp nhân, kết quả tra cứu chính thức, pháp nhân ký hợp đồng",
+                      "(2) team và offer: level, địa điểm, team, điều khoản offer, tên miền email gửi offer",
+                      "(3) phần còn lại: trải nghiệm phỏng vấn của bạn, câu trả lời bằng văn bản của recruiter, nội dung trang cần đăng nhập"):
+            self.assertIn(words, vietnamese)
         scoring = read("references", "scoring.md")
         self.assertIn("A lookup result the user pastes counts as checked", scoring)
         self.assertIn("except a lookup result pasted for group 1", scoring)
-        self.assertIn("Medium confidence at most until cross-checked", read("references", "sources-vn.md"))
+        self.assertIn("Medium confidence at most unless an independent source states the status", read("references", "sources-vn.md"))
 
     def test_no_web_rule_still_asks_nothing(self):
         skill = read("SKILL.md")

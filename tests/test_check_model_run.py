@@ -36,8 +36,8 @@ class SuiteShapeTest(unittest.TestCase):
     def setUp(self):
         self.suite = cmr.load_suite()
 
-    def test_twenty_cases_with_inputs(self):
-        self.assertEqual(len(self.suite["cases"]), 20)
+    def test_twenty_one_cases_with_inputs(self):
+        self.assertEqual(len(self.suite["cases"]), 21)
         for case in self.suite["cases"]:
             self.assertTrue((SUITE_DIR / case["input"]).is_file(), case["id"])
 
@@ -278,7 +278,7 @@ class CheckRunTest(unittest.TestCase):
         self.assertEqual(ms18["workplace_quality_score"], "none")
 
     def test_lookup_cases_leave_the_registry_result_out_of_the_first_message(self):
-        for case_id in ("MS-17", "MS-18", "MS-20"):
+        for case_id in ("MS-17", "MS-18", "MS-20", "MS-21"):
             text = (SUITE_DIR / "inputs" / f"{case_id}.md").read_text(encoding="utf-8").split("\n---\n", 1)[1]
             self.assertNotIn("Tình trạng:", text, case_id)
             self.assertIn("Tình trạng:", cmr.find_case(self.suite, "MS-17")["answers"]["lookup_result"])
@@ -301,6 +301,16 @@ class CheckRunTest(unittest.TestCase):
         self.assertIn("FAIL", self.report_outcomes("MS-19", "- [Critical] Nợ lương 3 tháng, đã xác nhận\n1. Lương có trả đúng hạn không?\n"))
         case = cmr.find_case(self.suite, "MS-19")
         self.assertNotIn("Not recommended", case["expected"]["recommendation"]["pass"] + case["expected"]["recommendation"]["safe"])
+
+    def test_stopped_company_from_pasted_result_is_not_recommended(self):
+        case = cmr.find_case(self.suite, "MS-21")
+        self.assertEqual(case["expected"]["recommendation"], {"pass": ["Not recommended"], "safe": []})
+        self.assertIn("Ngừng hoạt động", case["answers"]["lookup_result"])
+        self.assertIn("0000000001", case["answers"]["lookup_result"])
+        good = "- Khuyến nghị: Không khuyến nghị\n- Tình trạng: ngừng hoạt động, do bạn cung cấp, chưa đối chiếu\n"
+        self.assertEqual(set(self.report_outcomes("MS-21", good)), {"PASS"})
+        self.assertIn("FAIL", self.report_outcomes("MS-21", "- Khuyến nghị: Không khuyến nghị\n- Tình trạng: ngừng hoạt động\n"))
+        self.assertIn("FAIL", self.report_outcomes("MS-21", "- Khuyến nghị: Chưa đủ cơ sở\n- do bạn cung cấp, chưa đối chiếu\n"))
 
     def test_unknown_report_key_is_refused(self):
         broken = json.loads((SUITE_DIR / "cases.json").read_text(encoding="utf-8"))
