@@ -30,6 +30,13 @@
 |---|---|---|---|---|
 | | | | | |
 
+- How the entity was identified: given by you | found by the skill and confirmed by you
+- Status source: <tier A source> | provided by you, copied from <page>, not cross-checked | not verified (<reason>), so the report is "Not enough basis"
+
+## Information you provided (only when the skill asked after a lookup failed)
+- <item> — <what you gave> — provided by you, from <where> — <how it counted: input only | Medium, not cross-checked | cross-checked with [n]>
+- <item> — not given — Not enough basis (<reason>); recruiter question added: yes | no
+
 ## Assessment by group (repeat for the 7 groups)
 ### <Group name> — Confidence: <level> — Score: <0–5 | range | not enough data>
 - <claim> — <claim type> — <scope> — [n], [m]
@@ -76,7 +83,7 @@
 
 <!--
 You are the one who decides. (Keep this line at the end of the Summary.)
-Quick mode: keep only Summary, Warning signs, Source integrity (only when a source was flagged), Legal entity profile, JD comparison, Questions to ask the recruiter, Search coverage and Sources.
+Quick mode: keep only Summary, Warning signs, Source integrity (only when a source was flagged), Legal entity profile, Information you provided (only when the skill asked), JD comparison, Questions to ask the recruiter, Search coverage and Sources.
 With an offer: add the "Offer review" section.
 With a CV: add the "Role fit" section; quote only the CV lines used as evidence, never contact or ID details.
 Language: write in the user's language (default Vietnamese) and translate these headings.

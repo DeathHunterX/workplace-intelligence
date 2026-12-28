@@ -58,10 +58,10 @@ Năm nhãn khuyến nghị (skill dịch nhãn theo ngôn ngữ của báo cáo)
 Đưa cho Claude ba thông tin:
 
 - tên công ty (kèm website nếu có);
-- mã số thuế (MST) hoặc tên pháp nhân đầy đủ;
+- mã số thuế (MST) hoặc tên pháp nhân đầy đủ, nếu bạn có;
 - JD (link hoặc nội dung).
 
-Thiếu thông tin nào, skill sẽ hỏi lại trước khi tra cứu. Nếu bạn chưa nói chế độ, skill cũng hỏi bạn muốn review nhanh hay kỹ.
+Thiếu tên công ty hoặc JD, skill sẽ hỏi lại trước khi tra cứu. Không có MST, skill tự tìm pháp nhân rồi nhờ bạn xác nhận trong một dòng trước khi đi tiếp; không tìm thấy, hoặc thấy nhiều pháp nhân, thì skill hỏi bạn MST. Nếu bạn chưa nói chế độ, skill cũng hỏi bạn muốn review nhanh hay kỹ.
 
 Ví dụ có đủ cả ba (công ty và link chỉ là giả định):
 
@@ -100,7 +100,7 @@ Các agent và model ngoài Claude chưa được kiểm thử. [evals/model-sui
 | Đầu vào | Bắt buộc |
 |---|---|
 | Tên công ty (kèm website nếu có) | Có |
-| Mã số thuế hoặc tên pháp nhân đầy đủ | Có |
+| Mã số thuế hoặc tên pháp nhân đầy đủ | Có, nhưng skill có thể tự tìm rồi nhờ bạn xác nhận |
 | Link hoặc nội dung JD | Có |
 | Offer letter / điều khoản hợp đồng | Không |
 | Vị trí, cấp bậc, địa điểm | Không |
@@ -109,6 +109,8 @@ Các agent và model ngoài Claude chưa được kiểm thử. [evals/model-sui
 | Chế độ nhanh hoặc kỹ | Không |
 
 Nguồn cần đăng nhập (LinkedIn, Glassdoor, nhóm Facebook) thì bạn tự xem rồi dán nội dung vào; skill không tự đăng nhập.
+
+Skill tự tra trước và chỉ hỏi bạn khi một lần tra không được, ví dụ trang tra cứu của cơ quan thuế có CAPTCHA. Skill hỏi gộp một lần, tối đa 3 câu mỗi lượt (chế độ kỹ tối đa 2 lượt, chế độ nhanh 1 lượt), và chỉ hỏi thông tin cơ bản bạn tự tra được hoặc đã có, như kết quả tra cứu chính thức hay điều khoản trong offer của bạn. Thông tin bạn đưa được ghi là do bạn cung cấp; kết quả tra cứu bạn dán vào được tính mức Trung bình cho tới khi skill đối chiếu được. Phần bạn không đưa được ghi "Chưa đủ cơ sở": nếu vẫn chưa kiểm tra được tình trạng hoạt động thì cả báo cáo là "Chưa đủ cơ sở". Review người khác kể lại, lương thị trường, rủi ro Critical và lời hứa miệng của recruiter không bao giờ được lấy chỉ từ lời bạn.
 
 CV của bạn chỉ được dùng cho việc review bạn yêu cầu. Skill không bao giờ đưa CV vào truy vấn tìm kiếm công khai, không tự gửi CV tới website, API, connector hay dịch vụ bên thứ ba, và không lưu CV khi bạn chưa đồng ý. Giống mọi thứ bạn chia sẻ trong cuộc trò chuyện, CV vẫn được dịch vụ Claude bạn đang dùng xử lý.
 

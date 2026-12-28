@@ -56,10 +56,10 @@ The full conditions and their order are in [scoring.md](company-review/reference
 Give Claude three things:
 
 - the company name (with its website if available);
-- the tax code (MST) or full legal entity name;
+- the tax code (MST) or full legal entity name, if you have it;
 - the job description (link or text).
 
-If any of them is missing, the skill asks for it before researching. It also asks whether you want a quick or thorough review if you have not said.
+If the company name or the job description is missing, the skill asks for it before researching. Without a tax code, the skill looks for the legal entity itself and asks you to confirm it in one line before going on; if it finds none, or more than one, it asks you for the tax code. It also asks whether you want a quick or thorough review if you have not said.
 
 An example with all three (the company and link are placeholders):
 
@@ -98,7 +98,7 @@ Agents and models outside Claude have not been tested yet. [evals/model-suite/](
 | Input | Required |
 |---|---|
 | Company name (with website if available) | Yes |
-| Tax code (MST) or full legal entity name | Yes |
+| Tax code (MST) or full legal entity name | Yes, but the skill can find it and ask you to confirm |
 | Job description (link or text) | Yes |
 | Offer letter / contract terms | No |
 | Position, level, location | No |
@@ -107,6 +107,8 @@ Agents and models outside Claude have not been tested yet. [evals/model-suite/](
 | Mode: quick or thorough | No |
 
 For sources that require sign-in (LinkedIn, Glassdoor, Facebook groups), view them yourself and paste the content in; the skill never signs in.
+
+The skill looks things up first and asks you only when a lookup fails, for example when the tax office's lookup page shows a CAPTCHA. It asks once, at most 3 questions per round (2 rounds in thorough mode, 1 in quick mode), and only for basic items you can look up or already have, such as the result of the official lookup or terms in your own offer. Whatever you give is marked as provided by you; a pasted lookup result counts as Medium confidence until the skill cross-checks it. What you cannot give is marked "Not enough basis": if the operating status stays unchecked, the whole report is "Not enough basis". Other people's reviews retold, market pay, a Critical risk and a verbal promise from a recruiter are never taken from your word alone.
 
 Your CV is used only for the review you ask for. The skill never puts it into a public web search, never sends it on its own to a website, API, connector or other third-party service, and never saves it without your consent. Like everything you share in the conversation, it is processed by the Claude service you use.
 

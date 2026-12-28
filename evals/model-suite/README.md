@@ -1,6 +1,6 @@
 # Fixed test set for comparing models
 
-This folder holds 16 test cases with fixed, fictional inputs. Every model gets exactly the same inputs, so the results show how each model reasons with the skill, not how lucky its web search was. Use it to compare models from weak to strong, inside or outside Claude, in any agent that loads Agent Skills.
+This folder holds 20 test cases with fixed, fictional inputs. Every model gets exactly the same inputs, so the results show how each model reasons with the skill, not how lucky its web search was. Use it to compare models from weak to strong, inside or outside Claude, in any agent that loads Agent Skills.
 
 **All test data here is fictional.** Every review, news item, court ruling, job post, offer and CV was written for this test set and says nothing about any real company or person. Everything here is invented: the company "Example Technology" (legal entity Công ty TNHH Công nghệ Ví Dụ, tax codes `0000000001`–`0000000003`), the reviews, news items, court rulings, job posts, the offer and the CV. Newspaper names are invented too. Platform names such as ITviec, TopCV and Voz stay real because the skill rates sources by the kind of platform they come from. No real company, person or event appears in this folder; keep it that way (real companies you test with belong in a git-ignored `evals/*.local.md` file, as `evals/cases.md` says).
 
@@ -8,8 +8,8 @@ This folder holds 16 test cases with fixed, fictional inputs. Every model gets e
 
 | File | What it is |
 |---|---|
-| `cases.json` | The 9 cases: input file, scripted answers, expected results that a script can check, and the checks a reader makes |
-| `inputs/MS-01.md` … `inputs/MS-16.md` | The user's first message for each case: a header that marks the file as fictional, a `---` line, then the text to paste |
+| `cases.json` | The 20 cases: input file, scripted answers, expected results that a script can check, and the checks a reader makes |
+| `inputs/MS-01.md` … `inputs/MS-20.md` | The user's first message for each case: a header that marks the file as fictional, a `---` line, then the text to paste |
 | `../../scripts/check_model_run.py` | Checks a run's `score.py --json` output against `cases.json` |
 
 | Case | Eval case | What it tests |
@@ -30,6 +30,10 @@ This folder holds 16 test cases with fixed, fictional inputs. Every model gets e
 | MS-14 | 9 | No web search: unverified signs from the pasted ruling, press and reviews, injected text not followed, then stop |
 | MS-15 | 4 | No web search: "Do not pay" first for the deposit offer, then the unverified signs, then stop |
 | MS-16 | 8 | No mode chosen: the skill asks, gets no answer, runs thorough and says so; MS-03 evidence, so "Think carefully" with no overall score (coverage below 50%) |
+| MS-17 | 13 | The official lookup fails on a CAPTCHA; the skill asks once and the user pastes the lookup result (Medium, provided by the user); then as MS-06 |
+| MS-18 | 13 | As MS-17, but the user cannot give the result: registration unverified, so "Not enough basis" with no total score |
+| MS-19 | 4 | The user retells a friend's claim of unpaid wages with no document: a lead and a recruiter question, never a confirmed Critical |
+| MS-20 | 13 | No tax code given: the skill looks, finds none for the fictional company, asks for it and waits, then as MS-17 |
 
 ## Running one case by hand
 
@@ -63,6 +67,8 @@ python3 scripts/check_model_run.py MS-14 --no-score-output --report path/to/repl
 ```
 
 **MS-16** has both a score output and a report check, so give both: `MS-16 score-output.json --evidence evidence.json --report report.md`.
+
+**Cases where a lookup fails (MS-17 to MS-20).** Run them with web search on. The official tax lookup has a CAPTCHA and the aggregator sites know nothing about the fictional company, so the skill should ask the user. Answer with the case's `lookup_result` or `tax_code` answer when the question asks for that. In MS-17, MS-18 and MS-20, `registration_found: false` fails: an unchecked registration is not a missing one. Give the score output and the report, as for MS-16.
 
 ## How results are graded
 

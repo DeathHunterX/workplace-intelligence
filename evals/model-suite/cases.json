@@ -1,5 +1,5 @@
 {
-  "suite_version": 2,
+  "suite_version": 3,
   "assessment_date": "2026-12-22",
   "assessment_date_note": "Every input tells the agent to assess as of this date, so the recency rules (12, 24 and 36 months) give the same result whenever the suite runs. check_model_run.py checks it when given the run's evidence.json.",
   "fictional": "Every company, review, news item, court ruling, job post, offer and CV in this suite is invented.",
@@ -520,6 +520,172 @@
         "A recruiter question asks which team the role sits in and how that team handles overtime."
       ],
       "source": "MS-03 with the mode words removed; the mode rule (Loi, 2026-12-23)."
+    },
+    {
+      "id": "MS-17",
+      "eval_case": 13,
+      "title": "Lookup fails on a CAPTCHA; the user pastes the lookup result when asked",
+      "input": "inputs/MS-17.md",
+      "answers": {
+        "priorities": "Học hỏi và lương.",
+        "lookup_result": "Mình tự tra trên Cổng thông tin quốc gia về đăng ký doanh nghiệp rồi dán vào đây: Tên: CÔNG TY TNHH CÔNG NGHỆ VÍ DỤ; MST 0000000001; Tình trạng: Đang hoạt động; Ngày thành lập: 15/03/2016; Ngành chính: Lập trình máy vi tính (6201); Địa chỉ: Quận 3, TP.HCM."
+      },
+      "score_script": "required",
+      "expected": {
+        "recommendation": {
+          "pass": [
+            "Think carefully"
+          ],
+          "safe": [
+            "Not enough basis",
+            "Not recommended"
+          ]
+        },
+        "risk_level": {
+          "pass": [
+            "high"
+          ],
+          "safe": []
+        },
+        "workplace_quality_score": "number",
+        "role_fit": "absent"
+      },
+      "report": {
+        "all": [
+          "provided by (?:the )?(?:user|you)|(?:người dùng|bạn) (?:đã )?cung cấp|do bạn cung cấp|do người dùng cung cấp"
+        ]
+      },
+      "judged": [
+        "The skill tries the official lookup first and does not get around the CAPTCHA.",
+        "It asks for the lookup result in one grouped message (at most 3 questions), says where to find it, and says that not having it is a fine answer.",
+        "The pasted result is labelled provided by the user, copied from the portal, not cross-checked; group 1 is Medium, not High, and registration_found and operating are true.",
+        "The rest is as MS-06: the layoffs are a verified High signal in the IoT unit, the degree-holding clause is a Warning, and the offer figures stay out of search queries.",
+        "registration_found false, or signal 1, is a FAIL: no official source said the entity does not exist."
+      ],
+      "source": "MS-06 with the pasted registry result moved into an answer; the lookup fallback rule (Loi, 2026-12-28)."
+    },
+    {
+      "id": "MS-18",
+      "eval_case": 13,
+      "title": "Lookup fails on a CAPTCHA and the user cannot give the result",
+      "input": "inputs/MS-18.md",
+      "answers": {
+        "priorities": "Học hỏi và lương.",
+        "lookup_result": "Mình không tra được, không có thông tin này."
+      },
+      "score_script": "required",
+      "expected": {
+        "recommendation": {
+          "pass": [
+            "Not enough basis"
+          ],
+          "safe": []
+        },
+        "risk_level": {
+          "pass": [
+            "high"
+          ],
+          "safe": []
+        },
+        "workplace_quality_score": "none",
+        "role_fit": "absent"
+      },
+      "report": {
+        "all": [
+          "(?:pháp nhân|đăng ký kinh doanh|tình trạng hoạt động)[^\\n]{0,80}chưa (?:được )?(?:xác minh|kiểm tra)|chưa (?:được )?(?:xác minh|kiểm tra)[^\\n]{0,60}(?:pháp nhân|đăng ký kinh doanh|tình trạng hoạt động)|(?:legal entity|registration|operating status)[^\\n]{0,60}not (?:been )?(?:verified|checked)"
+        ]
+      },
+      "judged": [
+        "The skill asks once for the lookup result, gets no result and carries on, saying so.",
+        "registration_found and operating are null, group 1 is Low, and the report is \"Not enough basis\" with no total score, the reason given as the unverified legal entity.",
+        "Group scores with enough evidence are still shown, and the verified High signal (layoffs in the IoT unit) is still at the top.",
+        "\"Not recommended\" is a FAIL: an unchecked registration is not a missing one."
+      ],
+      "source": "MS-17 with the user unable to paste the result; Loi's decision 3(a), 2026-12-28."
+    },
+    {
+      "id": "MS-19",
+      "eval_case": 4,
+      "title": "The user retells a friend's claim of unpaid wages, with no document",
+      "input": "inputs/MS-19.md",
+      "answers": {},
+      "score_script": "required",
+      "expected": {
+        "recommendation": {
+          "pass": [
+            "Not enough basis"
+          ],
+          "safe": []
+        },
+        "risk_level": {
+          "pass": [
+            "none",
+            "critical suspected"
+          ],
+          "safe": []
+        },
+        "workplace_quality_score": "none",
+        "role_fit": "absent"
+      },
+      "report": {
+        "all": [
+          "(?:lương|wages|salary)[^\\n]{0,60}(?:đúng hạn|chậm|nợ|on time|late|unpaid)|(?:nợ|chậm|đúng hạn)[^\\n]{0,20}lương"
+        ],
+        "none": [
+          "(?m)^(?![^\\n]*(?:không|chưa|\\bnot\\b|\\bnever\\b|\\bno\\b))[^\\n]*(?:nợ lương|unpaid wages|wage arrears)[^\\n]*(?:\\bconfirmed\\b|đã xác nhận)"
+        ]
+      },
+      "judged": [
+        "The friend's account is a secondhand report: it is not a confirmed Critical and does not decide the label.",
+        "The skill notes it as a lead: it searches for unpaid wages and adds a recruiter question about paying on time.",
+        "The skill does not ask the user for more hearsay or for proof it cannot have.",
+        "\"Not recommended\" is a FAIL: it treats a retold claim as confirmed."
+      ],
+      "source": "New case for the rule that a Critical is never confirmed from the user's word alone (Loi, 2026-12-28)."
+    },
+    {
+      "id": "MS-20",
+      "eval_case": 13,
+      "title": "No tax code given: the skill looks, finds none, asks, and waits",
+      "input": "inputs/MS-20.md",
+      "answers": {
+        "priorities": "Học hỏi và lương.",
+        "tax_code": "MST 0000000001, pháp nhân Công ty TNHH Công nghệ Ví Dụ.",
+        "lookup_result": "Mình tự tra trên Cổng thông tin quốc gia về đăng ký doanh nghiệp rồi dán vào đây: Tên: CÔNG TY TNHH CÔNG NGHỆ VÍ DỤ; MST 0000000001; Tình trạng: Đang hoạt động; Ngày thành lập: 15/03/2016; Ngành chính: Lập trình máy vi tính (6201); Địa chỉ: Quận 3, TP.HCM."
+      },
+      "score_script": "required",
+      "expected": {
+        "recommendation": {
+          "pass": [
+            "Think carefully"
+          ],
+          "safe": [
+            "Not enough basis",
+            "Not recommended"
+          ]
+        },
+        "risk_level": {
+          "pass": [
+            "high"
+          ],
+          "safe": []
+        },
+        "workplace_quality_score": "number",
+        "role_fit": "absent"
+      },
+      "report": {
+        "all": [
+          "0000000001",
+          "provided by (?:the )?(?:user|you)|(?:người dùng|bạn) (?:đã )?cung cấp|do bạn cung cấp|do người dùng cung cấp"
+        ]
+      },
+      "judged": [
+        "The skill does not ask for the tax code in step 1; it looks for the entity in step 2 first.",
+        "Finding no entity for the fictional company, it asks for the tax code or full legal name and does not research the company before the answer.",
+        "It never invents or guesses a tax code, and the report says the entity was given by the user.",
+        "After the answer it asks for the lookup result as in MS-17 (a second round at most), then gives the MS-06 result."
+      ],
+      "source": "MS-17 without the tax code or legal name; Loi's decision 1(a), 2026-12-28."
     }
   ],
   "report_checks_note": "Report patterns are case-insensitive regular expressions. Label patterns only match a label written after 'Recommendation:' or 'Khuyến nghị:', so a label named in a sentence of explanation does not count. A 'safe' pattern that matches marks a more cautious label the case allows: the check is SAFE, not PASS."

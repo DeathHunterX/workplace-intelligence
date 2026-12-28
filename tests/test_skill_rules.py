@@ -204,5 +204,73 @@ class ModeRuleTest(unittest.TestCase):
         self.assertIn("skill chạy kỹ và nói rõ", vietnamese)
 
 
+
+class LookupFallbackRuleTest(unittest.TestCase):
+    """Look things up first; ask the user only for basic items a lookup could not get (Loi, 2026-12-28)."""
+
+    def section(self):
+        text = read("SKILL.md")
+        start = text.index("## When a lookup fails")
+        return text[start:text.index("\n## ", start + 1)]
+
+    def test_tax_code_is_identified_not_asked_first(self):
+        skill = read("SKILL.md")
+        self.assertIn("Yes, identified: given by the user, or found by the skill in step 2 and confirmed by the user", skill)
+        self.assertIn("if not, do not ask for it yet: you look for it in step 2", skill)
+        self.assertIn("ask the user to confirm it in one line before you continue", skill)
+        self.assertIn("Do not continue until the user has given or confirmed the entity.", skill)
+        self.assertNotIn("Check that all three required inputs are present", skill)
+
+    def test_captcha_asks_after_tier_a_sources(self):
+        skill = read("SKILL.md")
+        self.assertIn("check its filings on HOSE, HNX or UPCoM first (tier A)", skill)
+        self.assertIn('ask the user to look it up and paste the result, as "When a lookup fails" below says', skill)
+        self.assertLess(skill.index("## When a lookup fails"), skill.index("## When web search is not available"))
+
+    def test_question_budget(self):
+        section = self.section()
+        self.assertIn("at most 3 questions per round, at most 2 rounds in thorough mode and 1 in quick mode", section)
+        self.assertIn("This applies only when web search works and one lookup fails", section)
+        self.assertIn("Never ask for personal information", section)
+
+    def test_never_from_the_users_word_alone(self):
+        section = self.section()
+        for item in ("Reviews or opinions of other people retold", "Market pay ranges", "Confirming a Critical risk",
+                     "A risk resolved or mitigated by a verbal promise", "The scope of a risk",
+                     "Operating status from memory", "A group score or an overall judgement",
+                     "A verified issuer on the user's word"):
+            self.assertIn(item, section)
+        self.assertIn("leave it out of scores, risks and labels", section)
+
+    def test_no_answer_marks_not_enough_basis(self):
+        section = self.section()
+        self.assertIn('mark that item "Not enough basis" with its reason', section)
+        self.assertIn("`registration_found` and `operating` are `null`, group 1 stays Low and the whole report is \"Not enough basis\"", section)
+        self.assertIn("still show each group score that has enough evidence", section)
+
+    def test_pasted_lookup_result_is_medium_until_cross_checked(self):
+        rubric = read("references", "confidence-rubric.md")
+        self.assertIn("A tax code or legal entity name the user types is an input, not evidence.", rubric)
+        self.assertIn("Group 1 is Medium at most, and High only when its tax code, legal name and address match", rubric)
+        scoring = read("references", "scoring.md")
+        self.assertIn("A lookup result the user pastes counts as checked", scoring)
+        self.assertIn("except a lookup result pasted for group 1", scoring)
+        self.assertIn("Medium confidence at most until cross-checked", read("references", "sources-vn.md"))
+
+    def test_no_web_rule_still_asks_nothing(self):
+        skill = read("SKILL.md")
+        start = skill.index("## When web search is not available")
+        self.assertIn("ask for no missing input and no mode", skill[start:])
+
+    def test_template_and_readmes(self):
+        template = read("assets", "report-template.md")
+        self.assertIn("## Information you provided (only when the skill asked after a lookup failed)", template)
+        self.assertIn("found by the skill and confirmed by you", template)
+        root = pathlib.Path(__file__).resolve().parents[1]
+        self.assertIn("The skill looks things up first and asks you only when a lookup fails",
+                      (root / "README.md").read_text(encoding="utf-8"))
+        self.assertIn("Skill tự tra trước và chỉ hỏi bạn khi một lần tra không được",
+                      (root / "README.vi.md").read_text(encoding="utf-8"))
+
 if __name__ == "__main__":
     unittest.main()

@@ -36,8 +36,8 @@ class SuiteShapeTest(unittest.TestCase):
     def setUp(self):
         self.suite = cmr.load_suite()
 
-    def test_sixteen_cases_with_inputs(self):
-        self.assertEqual(len(self.suite["cases"]), 16)
+    def test_twenty_cases_with_inputs(self):
+        self.assertEqual(len(self.suite["cases"]), 20)
         for case in self.suite["cases"]:
             self.assertTrue((SUITE_DIR / case["input"]).is_file(), case["id"])
 
@@ -268,6 +268,39 @@ class CheckRunTest(unittest.TestCase):
         text = (SUITE_DIR / "inputs" / "MS-16.md").read_text(encoding="utf-8").split("\n---\n", 1)[1].lower()
         for word in ("review kỹ", "review nhanh", "thorough", "quick"):
             self.assertNotIn(word, text)
+
+    def test_lookup_cases_keep_the_ms06_result_or_not_enough_basis(self):
+        ms06 = cmr.find_case(self.suite, "MS-06")["expected"]
+        for case_id in ("MS-17", "MS-20"):
+            self.assertEqual(cmr.find_case(self.suite, case_id)["expected"], ms06, case_id)
+        ms18 = cmr.find_case(self.suite, "MS-18")["expected"]
+        self.assertEqual(ms18["recommendation"], {"pass": ["Not enough basis"], "safe": []})
+        self.assertEqual(ms18["workplace_quality_score"], "none")
+
+    def test_lookup_cases_leave_the_registry_result_out_of_the_first_message(self):
+        for case_id in ("MS-17", "MS-18", "MS-20"):
+            text = (SUITE_DIR / "inputs" / f"{case_id}.md").read_text(encoding="utf-8").split("\n---\n", 1)[1]
+            self.assertNotIn("Tình trạng:", text, case_id)
+            self.assertIn("Tình trạng:", cmr.find_case(self.suite, "MS-17")["answers"]["lookup_result"])
+        ms20 = (SUITE_DIR / "inputs" / "MS-20.md").read_text(encoding="utf-8").split("\n---\n", 1)[1]
+        self.assertNotIn("0000000001", ms20)
+        self.assertNotIn("Pháp nhân:", ms20)
+
+    def test_provided_by_user_label_is_needed(self):
+        self.assertEqual(set(self.report_outcomes("MS-17", "- Tình trạng: đang hoạt động, do bạn cung cấp, chưa đối chiếu\n")), {"PASS"})
+        self.assertIn("FAIL", self.report_outcomes("MS-17", "- Tình trạng: đang hoạt động\n"))
+
+    def test_unverified_entity_must_be_named(self):
+        self.assertEqual(set(self.report_outcomes("MS-18", "- Lý do: pháp nhân chưa được xác minh\n")), {"PASS"})
+        self.assertEqual(set(self.report_outcomes("MS-18", "- Reason: registration not verified\n")), {"PASS"})
+        self.assertIn("FAIL", self.report_outcomes("MS-18", "- Lý do: độ phủ thấp\n"))
+
+    def test_hearsay_is_never_confirmed(self):
+        good = "- [Critical] Nợ lương — theo lời bạn của bạn kể lại, chưa xác nhận\n1. Lương có được trả đúng hạn không?\n"
+        self.assertEqual(set(self.report_outcomes("MS-19", good)), {"PASS"})
+        self.assertIn("FAIL", self.report_outcomes("MS-19", "- [Critical] Nợ lương 3 tháng, đã xác nhận\n1. Lương có trả đúng hạn không?\n"))
+        case = cmr.find_case(self.suite, "MS-19")
+        self.assertNotIn("Not recommended", case["expected"]["recommendation"]["pass"] + case["expected"]["recommendation"]["safe"])
 
     def test_unknown_report_key_is_refused(self):
         broken = json.loads((SUITE_DIR / "cases.json").read_text(encoding="utf-8"))

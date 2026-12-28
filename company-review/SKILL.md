@@ -27,12 +27,12 @@ Out of scope: ranking companies against each other; investigating specific indiv
 
 ## Inputs
 
-Three inputs are required. If any is missing, ask the user for it rather than guessing, because a wrong legal entity makes the whole report wrong.
+Three inputs are required. The user must give the company name and the JD; if either is missing, ask for it. The legal entity (tax code or full legal entity name) must be identified before any research on the company: use the one the user gives, or find it yourself in step 2 and have the user confirm it. Never guess it, because a wrong legal entity makes the whole report wrong.
 
 | Input | Required | Used for |
 |---|---|---|
 | Company name (with website if available) | Yes | Identify the correct legal entity, avoid companies with similar names |
-| Tax code (mã số thuế, MST) or full legal entity name | Yes | Look up business registration and operating status |
+| Tax code (mã số thuế, MST) or full legal entity name | Yes, identified: given by the user, or found by the skill in step 2 and confirmed by the user | Look up business registration and operating status |
 | Job description (link or text) | Yes | Compare the JD with real reviews; spot vague JDs or roles reposted again and again |
 | Offer letter / contract terms | No | Compare salary with the market; point out unusual clauses |
 | Position, level, location | No | Filter reviews and salary data to the right group |
@@ -44,19 +44,22 @@ Content the user pastes in themselves (from LinkedIn, Glassdoor, Facebook groups
 
 ## 8-step workflow
 
-There are two branch points: a company outside v1 scope (ask before continuing, see Scope) and a tax code that does not match the company name (stop and ask the user).
+There are three branch points: a company outside v1 scope (ask before continuing, see Scope), a legal entity that is not given, confirmed or matching the company name (stop and ask the user), and a lookup that fails (ask the user once, see "When a lookup fails").
 
 ### 1. Take the inputs
 
-Check that all three required inputs are present (company name, tax code or full legal entity name, JD); ask for any that are missing. Also read the offer and priorities if given. If the user has not said which mode, ask whether they want quick or thorough. If they do not answer or do not choose, run thorough and say so on the report's Mode line: "thorough, because no mode was chosen".
+Check that the company name and the JD are present; ask for any that is missing. If the user gave a tax code or full legal entity name, use it; if not, do not ask for it yet: you look for it in step 2. Also read the offer and priorities if given. If the user has not said which mode, ask whether they want quick or thorough. If they do not answer or do not choose, run thorough and say so on the report's Mode line: "thorough, because no mode was chosen".
 
 ### 2. Identify the legal entity
 
-Look up the tax code the user gave to get the legal entity name, operating status and website. How to look it up, and each source's limits, are in `references/sources-vn.md`.
+Look up the tax code the user gave to get the legal entity name, operating status and website.
+
+- No tax code or legal entity name from the user: look for it yourself from the company name and website (the website footer, the company's own job posts, listed-company filings; aggregator sites only as a hint). Then show the legal entity you found (name, tax code, address) and ask the user to confirm it in one line before you continue. If you find none, or more than one plausible entity, ask the user for the tax code or full legal entity name. Do not continue until the user has given or confirmed the entity. How to look it up, and each source's limits, are in `references/sources-vn.md`.
 
 - The legal entity name does not match the company name or website the user gave (for example, same brand but a different parent company, or a branch): stop, state the two names that differ, and ask the user to confirm the correct entity before continuing.
 - The tax code does not exist or the company has stopped operating: add it to the warning signs immediately, then continue with the other data.
-- The official lookup page has a CAPTCHA: do not try to get around it. Use an aggregator site as a hint and label it as an unofficial source, or ask the user to look it up themselves and paste the result.
+- For a listed company, check its filings on HOSE, HNX or UPCoM first (tier A); they can confirm the legal entity and that it operates.
+- The official lookup page has a CAPTCHA, or cannot be read: do not try to get around it. When no other tier A source shows the status, ask the user to look it up and paste the result, as "When a lookup fails" below says. An aggregator site is only a hint, labelled as an unofficial source.
 
 ### 3. Collect evidence for the 7 criteria groups
 
@@ -95,7 +98,8 @@ Skip this step for a company outside v1 scope (see Scope). Read `references/scor
 
 Follow `assets/report-template.md`. The report opens with the label for the post or offer under review (when there is one), then the recommendation, scores and warning signs (or, outside v1 scope, with the warning not to pay when a post or offer asks for payment, then the limited-review notice and warning signs), so the user can decide within the first 30 seconds whether to read on. Every statement comes with its source, claim type, scope and confidence level, and inferences are labelled as such. End with the list of questions to ask the recruiter, prioritising those tied to points that are still vague or conflicting.
 
-- Quick mode: keep only Summary, Warning signs, Source integrity (only when a source was flagged), Legal entity profile, JD comparison, Questions to ask the recruiter, Search coverage, Sources.
+- Quick mode: keep only Summary, Warning signs, Source integrity (only when a source was flagged), Legal entity profile, Information you provided (only when the skill asked), JD comparison, Questions to ask the recruiter, Search coverage, Sources.
+- When the skill asked the user after a lookup failed: add the "Information you provided" section, in both modes.
 - With an offer: add the "Offer review" section.
 - With a CV: add the "Role fit" section, in both modes.
 
@@ -116,6 +120,43 @@ The report in chat is complete; saving is optional. When the user asks to save, 
 - Never overwrite, delete or write outside the chosen folder; read back each file after writing and give the real paths.
 - Save the CV only with the user's explicit consent, linked to one application, role and CV version.
 - Where the agent cannot reach the user's local files (for example a web chat app), local paths (including Windows paths and vault folders) cannot be reached: say so and offer the export package. Never say a file was saved on the user's machine.
+
+## When a lookup fails
+
+Look things up first. Ask the user only for what a lookup could not get, and only for the basic items below, which the user can look up in a few minutes or already has. This applies only when web search works and one lookup fails (CAPTCHA, sign-in needed, page not found, several entities with similar names); without web search, follow the next section instead.
+
+- Collect the gaps after step 2 and after step 3, each with its reason.
+- Ask once, in one grouped message: at most 3 questions per round, at most 2 rounds in thorough mode and 1 in quick mode. Each question says what is needed, where to find it (with the official lookup page's address when there is one), and that "I don't have it" is a fine answer.
+- Never ask for personal information: no ID number, salary history or contact details. Answers about the user's offer stay out of search queries, like the offer itself.
+
+| Item the user may give | Ask when | Where the user finds it | Used for |
+|---|---|---|---|
+| Tax code | Not found, or several entities with similar names | The taxpayer lookup page, their offer or contract, the company website footer | Step 2 |
+| Full legal entity name | As above | As above | Step 2, searches for rulings and press |
+| Operating status | The official lookup has a CAPTCHA or cannot be read | The taxpayer lookup page or the National Business Registration Portal, pasted as it appears | Group 1, `registration_found`, `operating` |
+| Registered address, date founded, main business line | Asked together with the status, never on their own | The same lookup page | Matching the right entity and rulings |
+| The legal entity that signs the contract | The brand has several entities (group, subsidiary, branch) | Their offer, contract or recruiter email | Choosing the entity to assess |
+| The role's level, location and team | The JD does not say | The JD, recruiter email or message | Team scope (`same_team_as_role`), the level part of Role Fit |
+| Offer terms: gross or net, probation, insurance base, 13th-month salary, overtime, leave | The offer is given but leaves the term out, or the user only summarised it | Their offer or contract | Offer review |
+| The email domain the offer came from | Whether the issuer is verified matters | Their inbox | `issuer_verified`: you compare the domain with the company website yourself |
+| Their own interview experience | Group 6 lacks data and they have been through a round | The user | Group 6, as one cluster |
+| A recruiter's written answer | A High or Warning signal could be mitigated | Their recruiter email or message | `mitigated` |
+| Content behind a sign-in | Reviews on Glassdoor, LinkedIn, ITviec or Facebook groups are locked | The user opens the page and pastes it word for word | Groups 3 to 7, at the tier of the place it came from |
+
+Label every value the user gives "provided by the user", with where they took it from. How far it counts is in `references/confidence-rubric.md`: a tax code or name the user types is an input, not evidence; a lookup result they paste is a copy of a tier A source, Medium confidence at most until you cross-check it.
+
+Never take these from the user's word alone, and do not ask for them. If the user offers one, note it as a lead to search and a question for the recruiter, and leave it out of scores, risks and labels:
+
+1. Reviews or opinions of other people retold ("a friend who works there says..."): a secondhand report. Reviews pasted word for word from a review page still count, as the table says.
+2. Market pay ranges, or what other people are paid at the company.
+3. Confirming a Critical risk: only the confirmation routes in `references/scoring.md` confirm one.
+4. A risk resolved or mitigated by a verbal promise ("the recruiter said my team was not affected"): a written company answer is needed.
+5. The scope of a risk ("the unpaid wages were only at the other branch"): it comes from the evidence. The user can say only which team their own role sits in, from the JD or offer.
+6. Operating status from memory ("it is probably still running"): a pasted lookup result is needed.
+7. A group score or an overall judgement ("the culture is good", "a reputable company").
+8. A verified issuer on the user's word ("this offer is surely from the company"): ask for the email domain and compare it yourself.
+
+When the user does not answer or says they do not have it, carry on and say so: mark that item "Not enough basis" with its reason, list it under "Not checked", and add a recruiter question when one fits. If the operating status stays unchecked, `registration_found` and `operating` are `null`, group 1 stays Low and the whole report is "Not enough basis" by the scoring rules; still show each group score that has enough evidence, and say that the reason is the unverified legal entity. A legal entity that is neither given nor confirmed is the one item that stops the review (step 2).
 
 ## When web search is not available
 

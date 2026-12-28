@@ -24,6 +24,13 @@ Log every finding as a claim with its source tier, claim type, scope and dates, 
 
 Content the user pastes in keeps the tier of the place it came from (a Glassdoor review the user pastes is still B2). Say in the report that the user provided it.
 
+The legal entity is the exception, because a user can look up the wrong company by mistake:
+
+- A tax code or legal entity name the user types is an input, not evidence. It tells you which entity to look up; on its own it does not verify registration or operating status.
+- A registration or tax lookup result the user pastes (text or screenshot) is a copy of a tier A source whose origin is not verified. Label it "provided by the user, copied from <page>, not cross-checked". Group 1 is Medium at most, and High only when its tax code, legal name and address match at least one independent public source (the company website footer, a listed-company filing, a job post on the company's own site).
+- A pasted result that conflicts with a public source makes group 1 Low: stop and ask, as for a name that does not match (SKILL.md step 2).
+- Medium is enough for group 1 not to pull overall confidence down to Low.
+
 ## Claim types
 
 Label every claim with exactly one type, so the reader can tell an official fact from a single anonymous post or from the skill's own reasoning.
