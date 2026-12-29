@@ -79,10 +79,13 @@
 
 ## Search coverage
 - <platform> — <queries run> — <number of relevant results> | nothing found | not searched (<reason>)
+- <source left out for its date> — published after the assessment date, not used | edited after the assessment date, no earlier version seen, not used
 - Social media search is not exhaustive; private groups were checked only where the user pasted content.
 
 ## Sources
-[n] <title> — <publisher> — <URL> — tier <A | B1 | B2 | C | D | H> — published <YYYY-MM-DD | date unknown> — accessed <YYYY-MM-DD> — <provided by the user, if so> — <duplicate of [m], if so>
+[n] <title> — <publisher> — <URL> — tier <A | B1 | B2 | C | D | H> — published <YYYY-MM-DD | date unknown> — <accessed <YYYY-MM-DD, the day you opened the page> | provided by the user, seen <YYYY-MM-DD the user gave> | provided by the user, date seen unknown> — <duplicate of [m], if so>
+<!-- Access date: only for a page you opened, and the real day you opened it, never the assessment date. A source you did not open has neither form of date after "published". Pasted content always uses "provided by the user", never "accessed". -->
+<!-- In a Vietnamese report, write these three exactly, with no other wording: "bạn cung cấp, xem ngày <YYYY-MM-DD>" (pasted, the user gave the date), "bạn cung cấp, không rõ ngày xem" (pasted, no date given) and "truy cập <YYYY-MM-DD>" (a page you opened): never "người dùng cung cấp" and never the English phrase. Every source line for pasted content, the offer, JD and lookup result too, carries one of the first two, also when the publication date is unknown. -->
 
 <!--
 You are the one who decides. (Keep this line at the end of the Summary.)
