@@ -27,7 +27,7 @@ Write unverified signals as "according to source X, ...".
 | 9 | Hiring information that does not match the legal entity (odd email domain, contact only through social media) | Warning |
 | 10 | Offer with unusual clauses: probation longer than the law allows, cash penalties for resigning, holding original degree certificates. Details in the offer checklist | Warning |
 
-A Critical signal stays at the top of the report however positive the rest of the evidence is. One credible report of a Critical signal is still listed, marked suspected.
+A Critical signal stays at the top of the report however positive the rest of the evidence is. One credible report of a Critical signal is still listed, marked suspected. A claim the user only retells from someone else ("a friend who works there says..."), with no document, is not a credible report and not a signal: list it as a lead to check (SKILL.md, "When a lookup fails"), search for it, and add a recruiter question. It has no severity, never counts in the risk level, scores or recommendation, and becomes a signal only when a source you find reports it.
 
 ## Signal 2: payment as a condition of hiring
 

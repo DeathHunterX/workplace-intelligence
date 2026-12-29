@@ -2,6 +2,8 @@
 
 ## Summary
 <!-- Outside v1 scope: remove the "Post or offer under review" line, but when the post or offer makes paying a condition of hiring, start the Summary with "Do not pay: this post or offer asks you to pay to be hired, a serious warning sign (signal 2)." before the notice. Then replace the Recommendation, Workplace Quality Score, Risk level and Role Fit Score lines with "Outside v1 scope: limited review, no score or recommendation. This is not a full assessment and gives no basis for a direct comparison with a review of a company in v1 scope." Use no recommendation label anywhere, the Conclusion included. Keep Warning signs, Source integrity (only when a source was flagged), Legal entity profile (Vietnamese tax code only), JD comparison, Questions to ask the recruiter and Search coverage. -->
+<!-- When scripts/score.py could not run: no score of any kind. Write "No score: the scoring script could not run here." in place of the Workplace Quality Score and Role Fit Score lines. Use "Not recommended" only for a confirmed Critical that is systemic or in the role's team, no business registration, or a confirmed request to pay. Use "Think carefully" only for a confirmed Critical isolated in another or unknown team. Otherwise write "No recommendation label: the scoring script could not run here". Warning signs and the post or offer label stay as usual. See "When the script cannot run" in references/scoring.md. -->
+- Mode: quick | thorough | thorough, because no mode was chosen
 - Post or offer under review (only when it mentions a payment): Not recommended, this post or offer only, because paying is a condition of hiring (<issuer verified, so it also confirms signal 2 | issuer not verified, so it is not counted in the company assessment>) | No label yet: it mentions a payment, and it is not clear that paying is required (<quoted wording>; ask the recruiter)
 - Recommendation: Go ahead | Continue but clarify first | Think carefully | Not recommended | Not enough basis
   - Reason: <which condition held>
@@ -18,6 +20,7 @@
 ## Warning signs
 <!-- Signs from a post or offer whose issuer is not verified: list them here as about that post or offer, marked "issuer not verified, not counted for the company". -->
 - [Critical | High | Warning] <signal> — <scope> — touches priority: yes | no — [n] <source, date> — <Critical: confirmed | suspected | historical, remediation not verified; High and Warning: verified | unverified> — <resolved | mitigated: what resolved or mitigated it, if so>
+- Lead to check, not a signal (a claim you retold from someone else): <claim> — what was searched and found — recruiter question added: yes | no
 
 ## Source integrity
 - [n] <source> — <what looked like instructions to AI tools or manipulation> — reliable content kept: <what> | source dropped
@@ -27,6 +30,15 @@
 | Tax code | Legal entity name | Status | Year founded | Source |
 |---|---|---|---|---|
 | | | | | |
+
+- How the entity was identified: given by you | found by the skill and confirmed by you
+- Status source: <tier A source> | provided by you, copied from <page>, not cross-checked | not verified (<reason>), so the report is "Not enough basis"
+- (When the pasted result says the company stopped operating: "Not recommended", because the lookup result you provided, not cross-checked, says it stopped operating; please check it again on the official page.)
+- (When it still shows recent activity: "Conflict: the lookup says this entity stopped operating, but <job post, offer, reviews or press, each with its date> show activity. Which tax code does your offer or contract name?" If the offer names another tax code: "The offer is from <entity, tax code>; that entity is assessed here. The brand's earlier entity <tax code> is shown as stopped." No answer: "Do not sign a contract with an entity whose tax code is closed.")
+
+## Information you provided (only when the skill asked after a lookup failed)
+- <item> — <what you gave> — provided by you, from <where> — <how it counted: input only | Medium, not cross-checked | entity matched with [n], status not confirmed, so Medium | status confirmed by [n]>
+- <item> — not given — Not enough basis (<reason>); recruiter question added: yes | no
 
 ## Assessment by group (repeat for the 7 groups)
 ### <Group name> — Confidence: <level> — Score: <0–5 | range | not enough data>
@@ -74,7 +86,7 @@
 
 <!--
 You are the one who decides. (Keep this line at the end of the Summary.)
-Quick mode: keep only Summary, Warning signs, Source integrity (only when a source was flagged), Legal entity profile, JD comparison, Questions to ask the recruiter, Search coverage and Sources.
+Quick mode: keep only Summary, Warning signs, Source integrity (only when a source was flagged), Legal entity profile, Information you provided (only when the skill asked), JD comparison, Questions to ask the recruiter, Search coverage and Sources.
 With an offer: add the "Offer review" section.
 With a CV: add the "Role fit" section; quote only the CV lines used as evidence, never contact or ID details.
 Language: write in the user's language (default Vietnamese) and translate these headings.

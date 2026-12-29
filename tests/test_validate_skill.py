@@ -61,7 +61,7 @@ class BrokenCopyTest(unittest.TestCase):
         self.assert_fails("description is 1-1024")
 
     def test_long_compatibility_fails(self):
-        self.edit("company-review/SKILL.md", "compatibility: Needs", "compatibility: " + "x" * 500 + " Needs")
+        self.edit("company-review/SKILL.md", "compatibility: Written", "compatibility: " + "x" * 500 + " Written")
         self.assert_fails("compatibility is at most 500")
 
     def test_bad_name_fails(self):

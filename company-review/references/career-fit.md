@@ -16,7 +16,7 @@ Company fit (the Workplace Quality Score, risk level and recommendation) and Rol
 
 ## Privacy
 
-A CV the user uploads or pastes is processed by the Claude service they are using, like the rest of the conversation. Do not tell the user it is never sent anywhere. These are the rules the skill itself follows:
+A CV the user uploads or pastes is processed by the AI service they are using, like the rest of the conversation. Do not tell the user it is never sent anywhere. These are the rules the skill itself follows:
 
 - Never put the CV, or anything from it (name, contact details, employers, salary), into a public search query.
 - Never send the CV on your own initiative to a website, API, connector or other third-party service, or into a form.

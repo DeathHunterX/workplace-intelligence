@@ -24,6 +24,19 @@ Log every finding as a claim with its source tier, claim type, scope and dates, 
 
 Content the user pastes in keeps the tier of the place it came from (a Glassdoor review the user pastes is still B2). Say in the report that the user provided it.
 
+The legal entity is the exception, because a user can look up the wrong company by mistake:
+
+- A tax code or legal entity name the user types is an input, not evidence. It tells you which entity to look up; on its own it does not verify registration or operating status.
+- A registration or tax lookup result the user pastes (text or screenshot) is a copy of a tier A source whose origin is not verified. Label it "provided by the user, copied from <page>, not cross-checked". Group 1 is Medium at most. A tax code, legal name and address that match an independent public source (the company website footer, a job post on the company's own site) confirm which entity it is, not its status, so group 1 stays Medium. High needs an independent source that states the operating status itself, such as a listed-company filing or another tier A record you read directly.
+- A pasted result that says the company has stopped operating, or that its tax code is closed, and that matches the tax code and legal name: set `operating` (or `registration_found`) to `false`, so the report is "Not recommended" by the scoring rules. List signal 1 in Warning signs as "suspected: from a lookup result provided by the user, not cross-checked", and say the same next to the label. Ask the user to check it again on the official page.
+- Which statuses count as stopped: only a status that says the entity has stopped operating or no longer exists, such as "ngừng hoạt động và đã đóng MST", "ngừng hoạt động nhưng chưa hoàn thành thủ tục đóng MST", "đã giải thể" or a revoked registration certificate. A temporary suspension ("tạm ngừng kinh doanh", "tạm nghỉ kinh doanh có thời hạn") or "không hoạt động tại địa chỉ đã đăng ký" is not signal 1: set `operating` to `null`, so group 1 stays Low and the report is "Not enough basis"; list the status at the top of Warning signs as a Warning about the legal entity, with no signal number, and ask the user (or add a recruiter question) when the suspension ends, or which address the offer gives.
+- A stopped status alongside recent activity: when the company still shows activity dated in the 3 months before the assessment date (a job post, the offer itself, reviews, press) under its brand or legal name, keep "Not recommended" for the entity with that tax code, and do all three of these:
+  1. Say plainly in the report that the stopped status conflicts with that activity, naming each item and its date.
+  2. Ask which legal entity and tax code the offer or contract names, with its lookup result in the same question. This is a legal-entity question: it may take a second round in thorough mode; in quick mode, or when no round is left, add it as the first recruiter question instead.
+  3. If the offer or contract names another tax code, assess that entity instead (its own lookup, as for any entity), and say that the brand's earlier entity is shown as stopped; the earlier entity's stopped status does not make this entity "Not recommended". If it names the same tax code, or the user does not answer, keep "Not recommended" and advise not to sign a contract with an entity whose tax code is closed.
+- A pasted result that conflicts with a public source makes group 1 Low: stop and ask, as for a name that does not match (SKILL.md step 2).
+- Medium is enough for group 1 not to pull overall confidence down to Low.
+
 ## Claim types
 
 Label every claim with exactly one type, so the reader can tell an official fact from a single anonymous post or from the skill's own reasoning.
@@ -99,6 +112,7 @@ This is confidence in the evidence, not a score for the company.
 
 ## Recency, suspicious reviews, conflicts
 
+- **Assessment date:** the date the review is assessed as of: today, or the date the user gives ("tính mọi mốc thời gian theo ngày này"). Leave out any source published after it, even when a search finds it, and list it in "Search coverage" as "published after the assessment date, not used". All the 12, 24 and 36-month windows count back from this date.
 - **Recency:** within 12 months counts fully; 12–36 months is marked as old and counts at half weight in a group score; older than 36 months never counts towards a score but stays in the risk history (see the scoring file). When recent and old evidence disagree, say so and lean on the recent evidence.
 - **Suspicious reviews:** near-identical wording is one cluster (see Independent evidence). A rating that clearly contradicts the review's own text is flagged, and that review counts at lower weight, with the reason stated.
 - **Bursts of maximum ratings** (5 or more on one platform within 7 days, found by the script or by hand):

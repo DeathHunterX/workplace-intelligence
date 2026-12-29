@@ -13,6 +13,7 @@ Use in step 6, after evidence is logged and rated (steps 3–5). The report keep
 - Recommendation
 - Source integrity flags
 - Running the script
+- When the script cannot run
 - What goes in the report
 
 ## The three axes
@@ -65,7 +66,7 @@ The script enforces the last two rows and one more: a group with an open, verifi
 - **Outdated:** 12–36 months counts at half weight; older than 36 months never counts towards a score and stays in the risk history.
 - **Team scope:** a team-level issue lowers the score only when the role is in that team. If the team is unknown, keep the company-level score, note the team issue and add a recruiter question.
 - **Company statements (tier D):** show what the company says about itself. They never raise a score on their own; use them to frame recruiter questions.
-- **User-provided content:** keeps the tier of the place it came from; the user's own account is one cluster.
+- **User-provided content:** keeps the tier of the place it came from, except a lookup result pasted for group 1, which is Medium at most unless an independent source states the status (see the confidence rubric); the user's own account is one cluster.
 - **Source integrity:** a source flagged S1 never raises or lowers a score through its instructions. Only reliable content separated from it counts; otherwise it is dropped.
 - **No double counting:** one piece of evidence about one issue counts in one group only. Group 3 covers staff turnover and stability only. Business activity, the ability to keep operating, strategy and leadership belong to group 2. Overtime and work-life balance belong to group 5; overtime pay belongs to group 4.
 
@@ -124,7 +125,7 @@ The script enforces the last two rows and one more: a group with an open, verifi
 - **Workplace Quality Score** = weighted average of the scored groups, rescaled to 0–100, with weights renormalised over the scored groups.
 - **No total score** when evidence coverage is below 50% or overall confidence is Low. Write "Not enough basis for an overall score", and still show each group score that has enough evidence of its own.
 - **No total score** when no business registration is found or the company has stopped operating.
-- **Registration not verified:** in the JSON, `registration_found` and `operating` are required: `true`, `false`, or `null` when they could not be checked (for example the official lookup has a CAPTCHA and the user has not pasted a result). `null` is not treated as "not found"; the script adds a note, and the report says the registration was not verified and asks the user to check it.
+- **Registration not verified:** in the JSON, `registration_found` and `operating` are required: `true`, `false`, or `null` when they could not be checked (for example the official lookup has a CAPTCHA and the user has not pasted a result). A lookup result the user pastes counts as checked: set `true` or `false` from it, and give group 1 the confidence `references/confidence-rubric.md` allows for it (Medium at most unless an independent source states the status). A pasted result that shows the company stopped operating, matching the tax code and name, sets `operating` to `false` and gives "Not recommended", labelled as provided by the user and not cross-checked. A temporary suspension, or "not operating at the registered address", sets `operating` to `null`; an offer under another tax code is assessed as that entity (`references/confidence-rubric.md`). `null` is not treated as "not found"; the script adds a note, and the report says the registration was not verified and asks the user to check it.
 - A Critical risk is never used to create a total score.
 
 ## Critical risks: confirmed, suspected, historical
@@ -204,10 +205,11 @@ The total score is not part of any condition. Only open signals count (not resol
 | Order | Level | Condition |
 |---|---|---|
 | 1 | Not recommended | A confirmed Critical that is systemic or in the role's team; or no business registration found, or the company stopped operating; or a confirmed request for candidates to pay money. This holds whatever the evidence coverage |
-| 2 | Not enough basis | Evidence coverage below 50%, or overall confidence Low |
-| 3 | Think carefully | At least one of: a confirmed Critical isolated in another or unknown team; a suspected Critical from 2 or more independent sources; a verified High signal that is not mitigated; 2 or more Warning signals that touch the user's priorities and are not mitigated; group 5 or group 7 with clearly negative evidence (score 2 or lower) |
-| 4 | Continue but clarify first | At least one point to clarify: a suspected Critical from 1 source; an unverified or mitigated High signal; one Warning signal that touches the user's priorities and is not mitigated; group 5 or 7 not scored, mixed (a range) or below 4; the role's team unknown; evidence coverage below 70% |
-| 5 | Go ahead | None of the above: no open Critical or High signal, no unmitigated Warning that touches the user's priorities, overall confidence Medium or High, evidence coverage 70% or more, groups 5 and 7 both scored 4 or higher |
+| 2 | Think carefully | A confirmed Critical isolated in another or unknown team. This holds whatever the evidence coverage and overall confidence; the total score is still left out when coverage is below 50% or confidence is Low |
+| 3 | Not enough basis | Evidence coverage below 50%, or overall confidence Low |
+| 4 | Think carefully | At least one of: a suspected Critical from 2 or more independent sources; a verified High signal that is not mitigated; 2 or more Warning signals that touch the user's priorities and are not mitigated; group 5 or group 7 with clearly negative evidence (score 2 or lower) |
+| 5 | Continue but clarify first | At least one point to clarify: a suspected Critical from 1 source; an unverified or mitigated High signal; one Warning signal that touches the user's priorities and is not mitigated; group 5 or 7 not scored, mixed (a range) or below 4; the role's team unknown; evidence coverage below 70% |
+| 6 | Go ahead | None of the above: no open Critical or High signal, no unmitigated Warning that touches the user's priorities, overall confidence Medium or High, evidence coverage 70% or more, groups 5 and 7 both scored 4 or higher |
 
 Minor Warning signals (they do not touch the user's priorities, or they are mitigated) do not block "Go ahead", but every open Warning is still disclosed in the report, with why it was treated as minor or mitigated.
 
@@ -227,7 +229,20 @@ Write the evidence summary as JSON (see the example at the top of `scripts/score
 python3 scripts/score.py evidence.json
 ```
 
-Add `--json` for machine-readable output. The script only reads the file and prints results; it writes nothing. Give each scored group an `evidence` summary (best tier, independent clusters, publishers, newest date) so the script can check sufficiency; groups without one are listed in a note for you to check by hand. If the script reports input errors, fix the JSON and run it again. If code execution is not available, apply the rules in this file by hand and say so in the report.
+Add `--json` for machine-readable output. The script only reads the file and prints results; it writes nothing. Give each scored group an `evidence` summary (best tier, independent clusters, publishers, newest date) so the script can check sufficiency; groups without one are listed in a note for you to check by hand. If the script reports input errors, fix the JSON and run it again.
+
+## When the script cannot run
+
+When `scripts/score.py` cannot run (no code execution, Python missing, or an error you cannot fix), give no score of any kind: no group scores, no Workplace Quality Score or range, no score cap and no Role Fit Score. Scores worked out by hand cannot be checked or repeated, so they are left out. Say so in the Summary: "No score: the scoring script could not run here."
+
+These still apply, by the rules in this file and in `references/red-flags.md`:
+
+- **Warning signs:** list every signal at the top of the report with its severity, state (confirmed, suspected, historical; verified or unverified), scope and sources, as usual.
+- **"Not recommended":** use it when one of the conditions of level 1 in the Recommendation table holds: a confirmed Critical that is systemic or in the role's team, no business registration found or the company stopped operating, or a confirmed request for candidates to pay money. Name the condition and its evidence.
+- **"Think carefully":** when no condition for "Not recommended" holds, use it for a confirmed Critical isolated in another team or in a team the evidence does not name (`same_team_as_role` false or null). Name the signal, its scope and its evidence, and ask the recruiter which team the role sits in. Only that condition, order 2 in the Recommendation table, gives "Think carefully" without the script; the others depend on scores or verification the script computes.
+- **The post or offer under review:** a post or offer that makes paying a condition of hiring still gets "Not recommended" for that post or offer only, and an unverified issuer still keeps it out of the company assessment.
+
+Otherwise give no recommendation label. Write "No recommendation label: the scoring script could not run here", then the open warning signs and what the user should check. Never give "Go ahead", "Continue but clarify first" or "Not enough basis" without the script, and never give "Think carefully" for any other reason, because each depends on scores or coverage the script computes.
 
 ## What goes in the report
 

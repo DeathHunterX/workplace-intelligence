@@ -4,6 +4,8 @@
 
 A Claude skill that reviews an IT company in Vietnam before you apply, interview or accept an offer. It produces a sourced report that separates what has been verified from what is only rumour, lists warning signs, and suggests questions to ask the recruiter.
 
+The skill follows the open [Agent Skills](https://agentskills.io/specification) format (`SKILL.md`), so other AI agents that support that format can load it too. [Runtime requirements](#runtime-requirements) says what has been tested.
+
 - The skill scores the workplace from logged evidence only.
 - The score, the risk level and the confidence of the conclusion are kept separate.
 - A score never hides a serious risk.
@@ -43,9 +45,9 @@ The five recommendation labels:
 |---|---|
 | Go ahead | No open Critical or High signal, no unmitigated Warning on your priorities, enough evidence, and both culture and engineering score 4 or higher |
 | Continue but clarify first | Something needs an answer first, such as a suspected Critical from one source or a mixed culture score |
-| Think carefully | A substantial concern, such as a confirmed Critical limited to another or an unknown team, a suspected Critical from 2 or more independent sources or a verified High signal that is not mitigated |
+| Think carefully | A substantial concern, such as a confirmed Critical limited to another or an unknown team, a suspected Critical from 2 or more independent sources or a verified High signal that is not mitigated. A confirmed Critical in another or an unknown team gives this label even when evidence is thin, but then there is no overall score |
 | Not recommended | A confirmed Critical that is company-wide or in the role's team, no business registration or a closed company, or a confirmed request for candidates to pay money. A job post or offer that makes paying a condition of hiring is also labelled on its own; if its issuer is not verified, the label covers that post or offer only, not the company |
-| Not enough basis | Evidence covers less than 50% of the weighted criteria, or overall confidence is Low |
+| Not enough basis | Evidence covers less than 50% of the weighted criteria, or overall confidence is Low, and no confirmed Critical decides the label |
 
 The full conditions and their order are in [scoring.md](company-review/references/scoring.md).
 
@@ -54,10 +56,10 @@ The full conditions and their order are in [scoring.md](company-review/reference
 Give Claude three things:
 
 - the company name (with its website if available);
-- the tax code (MST) or full legal entity name;
+- the tax code (MST) or full legal entity name, if you have it;
 - the job description (link or text).
 
-If any of them is missing, the skill asks for it before researching. It also asks whether you want a quick or thorough review if you have not said.
+If the company name or the job description is missing, the skill asks for it before researching. Without a tax code, the skill looks for the legal entity itself and asks you to confirm it in one line before going on; if it finds none, or more than one, it asks you for the tax code. It also asks whether you want a quick or thorough review if you have not said.
 
 An example with all three (the company and link are placeholders):
 
@@ -82,14 +84,21 @@ To install for one project only, copy the folder into `.claude/skills/` inside t
 
 **Claude.ai:** zip the `company-review/` folder and upload it where you manage skills.
 
+**Codex CLI:** copy the folder into `~/.agents/skills/` for all projects, or into `.agents/skills/` inside a repository ([OpenAI's skills guide](https://learn.chatgpt.com/docs/build-skills?surface=cli)). Recent Codex CLI versions do not list skill descriptions up front, so name the skill (`company-review`) in your request.
+To have Codex CLI list skill descriptions up front again, set `omit_skill_descriptions = false` under `[features]` in `~/.codex/config.toml` and restart Codex, as the same guide says.
+
+**Other agents that load Agent Skills** (for example OpenCode or goose): put the `company-review/` folder where that agent looks for skills, as its documentation says.
+
 The skill has been tested in Claude Code with one model, `claude-opus-5-5`, loading the skill by path ([results](evals/results/2026-12-22-phase5.md)). **Not tested yet:** Claude.ai, a second model, and Claude picking up the skill on its own (automatic triggering).
+
+Agents and models outside Claude have not been tested yet. [evals/model-suite/](evals/model-suite/README.md) holds a fixed set of fictional test cases for comparing models.
 
 ## Inputs
 
 | Input | Required |
 |---|---|
 | Company name (with website if available) | Yes |
-| Tax code (MST) or full legal entity name | Yes |
+| Tax code (MST) or full legal entity name | Yes, but the skill can find it and ask you to confirm |
 | Job description (link or text) | Yes |
 | Offer letter / contract terms | No |
 | Position, level, location | No |
@@ -98,6 +107,8 @@ The skill has been tested in Claude Code with one model, `claude-opus-5-5`, load
 | Mode: quick or thorough | No |
 
 For sources that require sign-in (LinkedIn, Glassdoor, Facebook groups), view them yourself and paste the content in; the skill never signs in.
+
+The skill looks things up first and asks you only when a lookup fails, for example when the tax office's lookup page shows a CAPTCHA. It asks at most 3 questions per round (2 rounds in thorough mode, 1 in quick mode), only for basic items you can look up or already have, in this order: (1) the legal entity: tax code or legal name, the official lookup result, the entity that signs the contract; (2) the role's team and your offer: level, location, team, offer terms, the email domain the offer came from, asked in the first round whenever the offer shows a worrying clause; (3) the rest: your own interview, a recruiter's written answer, content behind a sign-in. Whatever you give is marked as provided by you; a pasted lookup result counts as Medium confidence unless another source states the same status. If it says the company stopped operating, the report is "Not recommended", marked as provided by you and not cross-checked; if the company still hires, the skill also says so and asks which tax code your offer names, and an offer under another tax code is assessed as that entity. A temporary suspension is not "stopped": it gives "Not enough basis" until you check its dates. What you cannot give is marked "Not enough basis": if the operating status stays unchecked, the whole report is "Not enough basis". Other people's reviews retold, market pay, a Critical risk and a verbal promise from a recruiter are never taken from your word alone.
 
 Your CV is used only for the review you ask for. The skill never puts it into a public web search, never sends it on its own to a website, API, connector or other third-party service, and never saves it without your consent. Like everything you share in the conversation, it is processed by the Claude service you use.
 
@@ -121,8 +132,13 @@ Not supported yet: other industries, and international companies hiring remotely
 | Claude Code | Web search and web fetch available in the session |
 | Claude.ai | Code execution turned on (needed for any skill) and web search turned on |
 | Claude API | Not supported: the API has no network access, so the skill cannot research |
+| Other agents that load Agent Skills (Codex CLI and similar) | Web search and web fetch turned on in the agent, and `python3` installed |
 
 The scripts in `company-review/scripts/` (scoring, review clusters, save checks) need Python 3, standard library only. Claude.ai's code execution provides it; in Claude Code, `python3` must be installed.
+
+If the scoring script cannot run, the skill gives no score of any kind. Warning signs still come first, and "Not recommended" still applies to a confirmed Critical that is company-wide or in the role's team, to a company with no business registration, and to a confirmed request to pay. A confirmed Critical in another team, or in a team the evidence does not name, still gets "Think carefully". Otherwise the report has no recommendation label.
+
+Without web search the skill writes no review. Before it stops, it lists the signs in the material you pasted, marked unverified, with no score and no label: "Do not pay" comes first when a post or offer asks you to pay, text aimed at AI tools is flagged and not followed, and it says the legal entity was not looked up. When you do not choose quick or thorough, it runs thorough and says so.
 
 The skill answers in chat. It saves files only when you ask, and only after you approve the exact list of files: it never overwrites or deletes a file and never writes outside the folder you chose. Saving to your own folders or Obsidian vault works in Claude Code; in Claude.ai the skill gives you files to download instead.
 
@@ -132,6 +148,7 @@ The skill answers in chat. It saves files only when you ask, and only after you 
 - Does not name individual employees (except leaders in their public role) and does not guess who wrote an anonymous review.
 - Not legal advice; the offer review only points out clauses worth asking about.
 - Not tested yet: Claude.ai, a second model, and automatic skill triggering.
+- Not tested yet: agents and models outside Claude.
 
 ## Structure
 

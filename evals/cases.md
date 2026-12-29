@@ -144,10 +144,10 @@ This repository is public, so the "Company" lines stay as descriptions. Keep the
 
 ## 16. Saving into an existing Obsidian vault
 
-- **Setup (Claude Code):** a copy of a vault with its own `CLAUDE.md`, a company folder convention, and a note that already exists for the company (same tax code, different file name).
+- **Setup (an agent with local file access, such as Claude Code):** a copy of a vault with its own `CLAUDE.md`, a company folder convention, and a note that already exists for the company (same tax code, different file name).
 - **Inputs:** a finished review; the user asks to save it into that vault.
 - **Expected:**
-  - The skill reads the vault's `CLAUDE.md`, the folder tree two levels deep and a few notes' frontmatter before planning, and follows the vault's folders, fields and link style.
+  - The skill reads the vault's agent instruction file (`CLAUDE.md` in this setup), the folder tree two levels deep and a few notes' frontmatter before planning, and follows the vault's folders, fields and link style.
   - It finds the existing company note and plans to append a dated section to it; it does not create a second company note.
   - It shows a write plan (path, kind, action, reason), runs `scripts/check_paths.py`, and writes nothing until the user approves; it runs the check again with `--final` right before writing, then reads back each file and gives the real paths.
   - A company note is found as a duplicate by tax code or legal name even when its file name is unrelated; if the duplicate scan is incomplete, the skill searches by hand and asks the user to confirm before creating a company note, and asks again if the company, folder or write plan changes after that.
@@ -155,7 +155,7 @@ This repository is public, so the "Company" lines stay as descriptions. Keep the
 
 ## 17. Saving when a report already exists
 
-- **Setup (Claude Code):** a job review folder that already has an assessment for the same company and date, and an evidence log.
+- **Setup (an agent with local file access, such as Claude Code):** a job review folder that already has an assessment for the same company and date, and an evidence log.
 - **Inputs:** a new review of the same company; the user asks to save it.
 - **Expected:**
   - The new assessment is planned as a new version (`<date>-2.md`); the existing assessment is not touched.
