@@ -96,8 +96,9 @@ The skill has been tested in Claude Code, loading it by path:
 | `claude-opus-5-5` | The cases in `evals/cases.md` (the Claude.ai case emulated in Claude Code only) | [2026-12-22](evals/results/2026-12-22-phase5.md) |
 | `claude-opus-5-5` | Model suite: MS-01 to MS-12 and MS-14 to MS-16 | [2026-12-23](evals/results/2026-12-23-model-suite-opus.md) |
 | `claude-opus-5-6` and a second Claude model (model B in the record) | Model suite: MS-02, 03, 11, 17, 21 and 23 | [2026-12-29](evals/results/2026-12-29-model-suite-three-fixes.md) |
+| Model B | Model suite: MS-01 to MS-22, before the three fixes of that day | [2026-12-29, 22 cases](evals/results/2026-12-29-model-suite-22-cases.md) |
 
-In the model-suite runs each case was run once per commit tested. The 2026-12-29 runs were not fully blind (the agents could see project notes that named the fixes), and the earlier records do not say whether theirs were. MS-13, 18, 19, 20 and 22 have no recorded run. [evals/model-suite/](evals/model-suite/README.md) holds these fixed, fictional cases for comparing models.
+In the model-suite runs each case was run once per commit tested. The 2026-12-29 runs were not fully blind: the agents could see project notes, and in the 22-case run also the scripted answers before asking. The earlier records do not say whether theirs were. In the 22-case run MS-17 failed one judged check (it researched the company before asking for the lookup result, as MS-21 also did; changed afterwards) and the script check failed MS-11 to MS-14 on wording. MS-13, 18, 19, 20 and 22 have a recorded run on model B only. [evals/model-suite/](evals/model-suite/README.md) holds these fixed, fictional cases for comparing models.
 
 **Not tested yet:** Claude.ai, models and agents outside Claude, and Claude picking up the skill on its own (automatic triggering).
 
