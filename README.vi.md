@@ -91,9 +91,18 @@ Muốn Codex CLI liệt kê lại mô tả skill từ đầu, đặt `omit_skill
 
 **Các agent khác nạp được Agent Skills** (ví dụ OpenCode hoặc goose): đặt thư mục `company-review/` ở nơi agent đó tìm skill, theo tài liệu của agent.
 
-Skill mới được kiểm thử trên Claude Code với một model, `claude-opus-5-5`, nạp skill bằng đường dẫn ([kết quả](evals/results/2026-12-22-phase5.md)). **Chưa kiểm thử:** Claude.ai, model thứ hai, và việc Claude tự kích hoạt skill.
+Skill đã được kiểm thử trên Claude Code, nạp skill bằng đường dẫn:
 
-Các agent và model ngoài Claude chưa được kiểm thử. [evals/model-suite/](evals/model-suite/README.md) có bộ ca kiểm thử hư cấu cố định để so sánh các model.
+| Model | Đã chạy gì | Kết quả |
+|---|---|---|
+| `claude-opus-5-5` | Các ca trong `evals/cases.md` (ca Claude.ai chỉ mô phỏng trong Claude Code) | [2026-12-22](evals/results/2026-12-22-phase5.md) |
+| `claude-opus-5-5` | Bộ ca hư cấu: MS-01 đến MS-12 và MS-14 đến MS-16 | [2026-12-23](evals/results/2026-12-23-model-suite-opus.md) |
+| `claude-opus-5-6` và một model Claude thứ hai (ghi là model B) | Bộ ca hư cấu: MS-02, 03, 11, 17, 21 và 23 | [2026-12-29](evals/results/2026-12-29-model-suite-three-fixes.md) |
+| Model B | Bộ ca hư cấu: MS-01 đến MS-22, trước 3 bản sửa trong ngày đó | [2026-12-29, 22 ca](evals/results/2026-12-29-model-suite-22-cases.md) |
+
+Với bộ ca hư cấu, mỗi ca chạy một lần trên mỗi commit được kiểm thử. Các đợt 2026-12-29 chưa mù hoàn toàn: agent thấy được ghi chú dự án, riêng đợt 22 ca còn thấy câu trả lời kịch bản trước khi hỏi. Các bản ghi trước đó không nói đợt của mình có mù hay không. Ở đợt 22 ca, MS-17 trượt một mục chấm (tìm hiểu công ty trước khi hỏi kết quả tra cứu, MS-21 cũng vậy; đã sửa sau đó) và script báo trượt MS-11 đến MS-14 do câu chữ. MS-13, 18, 19, 20 và 22 mới chỉ có lần chạy được ghi lại trên model B. [evals/model-suite/](evals/model-suite/README.md) chứa bộ ca hư cấu cố định này để so sánh các model.
+
+**Chưa kiểm thử:** Claude.ai, các model và agent ngoài Claude, và việc Claude tự kích hoạt skill.
 
 ## Đầu vào
 
@@ -149,8 +158,8 @@ Skill trả lời trong chat. Skill chỉ lưu file khi bạn yêu cầu và ch�
 - Chỉ dùng dữ liệu công khai; không vượt mã xác nhận, không đăng nhập thay người dùng.
 - Không nêu tên nhân viên cụ thể (trừ lãnh đạo với vai trò công khai), không đoán danh tính người viết review.
 - Không tư vấn pháp lý; phần đối chiếu offer chỉ chỉ ra điều khoản nên hỏi lại.
-- Chưa kiểm thử: Claude.ai, model thứ hai và việc tự kích hoạt skill.
-- Chưa kiểm thử: các agent và model ngoài Claude.
+- Chưa kiểm thử: Claude.ai, các model và agent ngoài Claude, và việc tự kích hoạt skill.
+- Chưa đo độ ổn định qua nhiều lần chạy.
 
 ## Cấu trúc
 

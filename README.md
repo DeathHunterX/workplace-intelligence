@@ -89,9 +89,18 @@ To have Codex CLI list skill descriptions up front again, set `omit_skill_descri
 
 **Other agents that load Agent Skills** (for example OpenCode or goose): put the `company-review/` folder where that agent looks for skills, as its documentation says.
 
-The skill has been tested in Claude Code with one model, `claude-opus-5-5`, loading the skill by path ([results](evals/results/2026-12-22-phase5.md)). **Not tested yet:** Claude.ai, a second model, and Claude picking up the skill on its own (automatic triggering).
+The skill has been tested in Claude Code, loading it by path:
 
-Agents and models outside Claude have not been tested yet. [evals/model-suite/](evals/model-suite/README.md) holds a fixed set of fictional test cases for comparing models.
+| Model | What was run | Record |
+|---|---|---|
+| `claude-opus-5-5` | The cases in `evals/cases.md` (the Claude.ai case emulated in Claude Code only) | [2026-12-22](evals/results/2026-12-22-phase5.md) |
+| `claude-opus-5-5` | Model suite: MS-01 to MS-12 and MS-14 to MS-16 | [2026-12-23](evals/results/2026-12-23-model-suite-opus.md) |
+| `claude-opus-5-6` and a second Claude model (model B in the record) | Model suite: MS-02, 03, 11, 17, 21 and 23 | [2026-12-29](evals/results/2026-12-29-model-suite-three-fixes.md) |
+| Model B | Model suite: MS-01 to MS-22, before the three fixes of that day | [2026-12-29, 22 cases](evals/results/2026-12-29-model-suite-22-cases.md) |
+
+In the model-suite runs each case was run once per commit tested. The 2026-12-29 runs were not fully blind: the agents could see project notes, and in the 22-case run also the scripted answers before asking. The earlier records do not say whether theirs were. In the 22-case run MS-17 failed one judged check (it researched the company before asking for the lookup result, as MS-21 also did; changed afterwards) and the script check failed MS-11 to MS-14 on wording. MS-13, 18, 19, 20 and 22 have a recorded run on model B only. [evals/model-suite/](evals/model-suite/README.md) holds these fixed, fictional cases for comparing models.
+
+**Not tested yet:** Claude.ai, models and agents outside Claude, and Claude picking up the skill on its own (automatic triggering).
 
 ## Inputs
 
@@ -147,8 +156,8 @@ The skill answers in chat. It saves files only when you ask, and only after you 
 - Uses public data only; never bypasses CAPTCHAs or signs in on the user's behalf.
 - Does not name individual employees (except leaders in their public role) and does not guess who wrote an anonymous review.
 - Not legal advice; the offer review only points out clauses worth asking about.
-- Not tested yet: Claude.ai, a second model, and automatic skill triggering.
-- Not tested yet: agents and models outside Claude.
+- Not tested yet: Claude.ai, models and agents outside Claude, and automatic skill triggering.
+- Stability across repeated runs has not been measured.
 
 ## Structure
 

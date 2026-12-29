@@ -10,7 +10,7 @@
 | Simulated user | The first message of each input, then the scripted answers in `cases.json`, handed out by a small script only when the run asked |
 | Grading | `scripts/check_model_run.py`, then the reports and transcripts read for the three fixes |
 
-The three problems were found in a run of all cases then in the suite (MS-01 to MS-22) on model B at `a71ee25`: research before the legal-entity question (MS-17, MS-21), an access date that was not the day the page was opened (MS-03), and edited sources handled differently (MS-11, MS-02). That run is not recorded in this file.
+The three problems were found in a run of all cases then in the suite (MS-01 to MS-22) on model B at `a71ee25`: research before the legal-entity question (MS-17, MS-21), an access date that was not the day the page was opened (MS-03), and edited sources handled differently (MS-11, MS-02). That run is recorded in [2026-12-29-model-suite-22-cases.md](2026-12-29-model-suite-22-cases.md).
 
 All inputs are fictional.
 
