@@ -399,6 +399,15 @@ class AccessDateRuleTest(unittest.TestCase):
         self.assertIn("only a page you opened has one", read("SKILL.md"))
 
 
+    def test_template_fixes_the_vietnamese_wording_for_access_and_pasted_content(self):
+        template = read("assets", "report-template.md")
+        sources = template[template.index("## Sources"):]
+        for phrase in ('"bạn cung cấp, xem ngày <YYYY-MM-DD>"', '"bạn cung cấp, không rõ ngày xem"', '"truy cập <YYYY-MM-DD>"'):
+            self.assertIn(phrase, sources)
+        self.assertIn('never "người dùng cung cấp" and never the English phrase', sources)
+        self.assertIn("also when the publication date is unknown", sources)
+
+
 class EditedSourceRuleTest(unittest.TestCase):
     def test_rubric_leaves_out_a_page_edited_after_the_assessment_date(self):
         rubric = read("references", "confidence-rubric.md")
