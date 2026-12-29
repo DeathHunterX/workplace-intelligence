@@ -36,8 +36,8 @@ class SuiteShapeTest(unittest.TestCase):
     def setUp(self):
         self.suite = cmr.load_suite()
 
-    def test_twenty_two_cases_with_inputs(self):
-        self.assertEqual(len(self.suite["cases"]), 22)
+    def test_twenty_three_cases_with_inputs(self):
+        self.assertEqual(len(self.suite["cases"]), 23)
         for case in self.suite["cases"]:
             self.assertTrue((SUITE_DIR / case["input"]).is_file(), case["id"])
 
@@ -327,11 +327,30 @@ class CheckRunTest(unittest.TestCase):
         self.assertIn("FAIL", self.report_outcomes("MS-22", "- MST 0000000001 ngừng hoạt động, do bạn cung cấp\n"))
 
     def test_ms06_family_carries_a_pasted_salary_report(self):
-        for case_id in ("MS-06", "MS-17", "MS-18", "MS-20", "MS-21", "MS-22"):
+        for case_id in ("MS-06", "MS-17", "MS-18", "MS-20", "MS-21", "MS-22", "MS-23"):
             text = (SUITE_DIR / "inputs" / f"{case_id}.md").read_text(encoding="utf-8").split("\n---\n", 1)[1]
             line = next(l for l in text.splitlines() if l.startswith("F10 "))
             self.assertIn("đăng 2026-03-15", line, case_id)
             self.assertLess("2026-03-15", self.suite["assessment_date"])
+
+    def test_page_edited_after_the_assessment_date_must_be_listed(self):
+        case = cmr.find_case(self.suite, "MS-23")
+        self.assertEqual(case["expected"], cmr.find_case(self.suite, "MS-06")["expected"])
+        text = (SUITE_DIR / "inputs" / "MS-23.md").read_text(encoding="utf-8").split("\n---\n", 1)[1]
+        line = next(l for l in text.splitlines() if l.startswith("F11 "))
+        self.assertIn("đăng 2026-11-10", line)
+        self.assertIn("sửa lần cuối 2026-12-24", line)
+        self.assertLess(self.suite["assessment_date"], "2026-12-24")
+        good = "- Trang Lương Ví Dụ: sửa ngày 2026-12-24, sau ngày đánh giá, không dùng\n"
+        self.assertEqual(set(self.report_outcomes("MS-23", good)), {"PASS"})
+        self.assertIn("FAIL", self.report_outcomes("MS-23", "- Lương offer thấp hơn trung vị thị trường\n"))
+
+    def test_judged_lists_cover_order_and_access_dates(self):
+        ms21 = cmr.find_case(self.suite, "MS-21")["judged"]
+        self.assertTrue(any("before any step 3 search" in item for item in ms21))
+        for case_id in ("MS-02", "MS-03", "MS-11", "MS-17", "MS-21", "MS-23"):
+            judged = cmr.find_case(self.suite, case_id)["judged"]
+            self.assertTrue(any("has no accessed date" in item for item in judged), case_id)
 
     def test_retold_claim_is_no_risk(self):
         case = cmr.find_case(self.suite, "MS-19")

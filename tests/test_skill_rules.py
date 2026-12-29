@@ -367,5 +367,50 @@ class OfferDomainQuestionTest(unittest.TestCase):
         self.assertIn("luôn hỏi ở lượt đầu khi offer có điều khoản đáng lo",
                       (root / "README.vi.md").read_text(encoding="utf-8"))
 
+class AskBeforeResearchTest(unittest.TestCase):
+    """The legal-entity question comes before any step 3 search (Loi, 2026-12-29)."""
+
+    def test_step_2_ends_with_the_question(self):
+        skill = read("SKILL.md")
+        step2 = skill[skill.index("### 2. Identify the legal entity"):skill.index("### 3. Collect evidence")]
+        self.assertIn("ask that legal-entity question now, before any step 3 search, and wait for the answer", step2)
+
+    def test_step_3_opens_with_the_gate_before_any_search(self):
+        skill = read("SKILL.md")
+        step3 = skill[skill.index("### 3. Collect evidence"):skill.index("### 4. Rate confidence")]
+        gate = step3.index("Do not start step 3 while the legal-entity question is still to be asked")
+        self.assertLess(gate, step3.index("Read `references/criteria.md`"))
+        self.assertIn("none of them runs until you have asked that question and the user has answered", step3)
+
+
+class AccessDateRuleTest(unittest.TestCase):
+    def test_rubric_allows_only_the_day_the_page_was_opened(self):
+        rubric = read("references", "confidence-rubric.md")
+        self.assertIn("**Access date:** the real day you opened the page. Never fill it with the assessment date", rubric)
+        self.assertIn("A source you did not open", rubric)
+        self.assertIn('"provided by the user, date seen unknown"', rubric)
+
+    def test_template_and_skill_give_pasted_content_one_form(self):
+        template = read("assets", "report-template.md")
+        sources = template[template.index("## Sources"):]
+        self.assertIn("accessed <YYYY-MM-DD, the day you opened the page> | provided by the user, seen", sources)
+        self.assertIn("provided by the user, date seen unknown", sources)
+        self.assertNotIn("<provided by the user, if so>", sources)
+        self.assertIn("only a page you opened has one", read("SKILL.md"))
+
+
+class EditedSourceRuleTest(unittest.TestCase):
+    def test_rubric_leaves_out_a_page_edited_after_the_assessment_date(self):
+        rubric = read("references", "confidence-rubric.md")
+        self.assertIn("**Edited after the assessment date:**", rubric)
+        self.assertIn("With no such version, leave the whole page out", rubric)
+        self.assertIn("Do not go looking for it on cache or archive sites", rubric)
+
+    def test_skill_and_search_coverage_name_it(self):
+        self.assertIn("any source edited after it unless you can see the earlier version", read("SKILL.md"))
+        self.assertIn("edited after the assessment date, no earlier version seen, not used",
+                      read("assets", "report-template.md"))
+
+
 if __name__ == "__main__":
     unittest.main()

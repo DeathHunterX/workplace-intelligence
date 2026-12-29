@@ -79,10 +79,12 @@
 
 ## Search coverage
 - <platform> — <queries run> — <number of relevant results> | nothing found | not searched (<reason>)
+- <source left out for its date> — published after the assessment date, not used | edited after the assessment date, no earlier version seen, not used
 - Social media search is not exhaustive; private groups were checked only where the user pasted content.
 
 ## Sources
-[n] <title> — <publisher> — <URL> — tier <A | B1 | B2 | C | D | H> — published <YYYY-MM-DD | date unknown> — accessed <YYYY-MM-DD> — <provided by the user, if so> — <duplicate of [m], if so>
+[n] <title> — <publisher> — <URL> — tier <A | B1 | B2 | C | D | H> — published <YYYY-MM-DD | date unknown> — <accessed <YYYY-MM-DD, the day you opened the page> | provided by the user, seen <YYYY-MM-DD the user gave> | provided by the user, date seen unknown> — <duplicate of [m], if so>
+<!-- Access date: only for a page you opened, and the real day you opened it, never the assessment date. A source you did not open has neither form of date after "published". Pasted content always uses "provided by the user", never "accessed". -->
 
 <!--
 You are the one who decides. (Keep this line at the end of the Summary.)

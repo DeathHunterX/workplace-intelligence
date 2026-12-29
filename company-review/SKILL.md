@@ -61,7 +61,11 @@ Look up the tax code the user gave to get the legal entity name, operating statu
 - For a listed company, check its filings on HOSE, HNX or UPCoM first (tier A); they can confirm the legal entity and that it operates.
 - The official lookup page has a CAPTCHA, or cannot be read: do not try to get around it. When no other tier A source shows the status, ask the user to look it up and paste the result, as "When a lookup fails" below says. An aggregator site is only a hint, labelled as an unofficial source.
 
+Step 2 ends here. When the entity is not identified or its status could not be read, ask that legal-entity question now, before any step 3 search, and wait for the answer.
+
 ### 3. Collect evidence for the 7 criteria groups
+
+**Do not start step 3 while the legal-entity question is still to be asked.** Every search about the company's reviews, news, court rulings, layoffs, hiring, pay or engineering belongs to this step, so none of them runs until you have asked that question and the user has answered, or said they do not have it. Before it, search and open pages only to identify the entity and read its status (step 2). When nothing is missing there, start right away.
 
 Read `references/criteria.md` for the key question, signals to look for, and Vietnamese and English search queries for each group. Read `references/sources-vn.md` and, for FDI or multinational companies, `references/sources-global.md` to know which source serves which group. For group 4 read `references/compensation-vn.md`, and for group 7 read `references/engineering-career.md`.
 
@@ -69,7 +73,7 @@ If web search or web fetch is not available, do not write a report from memory: 
 
 Log every search query and platform you tried, with what it returned, for the "Search coverage" section. Social media search is never complete: say which platforms were searched and which were not.
 
-For each finding, record the claim, URL, publisher, publication date, access date, source tier, claim type and scope (definitions in `references/confidence-rubric.md`). If there is no publication date, write "date unknown" instead of guessing. Leave out any source published after the assessment date (today, or the date the user gives), as `references/confidence-rubric.md` says.
+For each finding, record the claim, URL, publisher, publication date, access date, source tier, claim type and scope (definitions in `references/confidence-rubric.md`). If there is no publication date, write "date unknown" instead of guessing. The access date is the day you actually opened the page, and only a page you opened has one; pasted content is "provided by the user" with the date they said they saw it, or "date unknown". Leave out any source published after the assessment date (today, or the date the user gives), and any source edited after it unless you can see the earlier version, as `references/confidence-rubric.md` says.
 
 Quick mode: prioritise group 1 (legal), warning signs, and enough information to write the questions to ask; only skim the other groups.
 
